@@ -300,7 +300,7 @@ def load_app_config() -> AppConfig:
     avavis_base_url = (
         os.environ.get("AVAVIS_BASE_URL")
         or local_cfg.get("avavisBaseUrl")
-        or "http://127.0.0.1:3000"
+        or "http://118.196.152.186:8702"
     ).rstrip("/")
 
     passcode = (os.environ.get("TB4VIS_PASSCODE") or local_cfg.get("passcode") or "").strip() or None
@@ -577,6 +577,7 @@ SELECT
     s.run_id::text AS run_id,
     i.query_id AS task_id,
     i.collection AS collection,
+    coalesce(min(s.trial_id) FILTER (WHERE s.trial_id = 1), min(s.trial_id)) AS trace_trial_id,
     count(*) FILTER (WHERE s.error IS NULL AND (s.reward).score IS NOT NULL)::int AS valid_trials,
     count(*) FILTER (WHERE s.error IS NULL AND (s.reward).score IS NULL)::int AS running_trials,
     count(*) FILTER (WHERE s.error IS NOT NULL)::int AS error_trials,
@@ -621,11 +622,11 @@ def to_int(value: Any, default: int = 0) -> int:
 
 
 def normalize_task_id(raw_query_id: str) -> str:
-    """Strip collection prefix like 'terminal_bench_4_1:' to match official task_id."""
+    """Match namespaced Terminal-Bench query IDs to the official task slug."""
     text = str(raw_query_id).strip()
     if ":" in text:
         prefix, rest = text.split(":", 1)
-        if prefix.startswith("terminal_bench") and rest:
+        if prefix.startswith(("terminal_bench", "tb4-")) and rest:
             return rest
     return text
 
@@ -757,6 +758,7 @@ class BoardAggregator:
                             grouped.setdefault(rid, {})[tid] = {
                                 "task_id": tid,
                                 "query_id": raw_qid,
+                                "trace_trial_id": row["trace_trial_id"],
                                 "collection": row["collection"],
                                 "route": STANDARD_COLLECTIONS.get(row["collection"], "cpu"),
                                 "passed": passed,
@@ -1125,6 +1127,7 @@ class BoardAggregator:
                 task_cells[tid] = {
                     "run_id": rid,
                     "query_id": cell.get("query_id") or tid,
+                    "trace_trial_id": cell.get("trace_trial_id"),
                     "route": rkey,
                     "passed": cell["passed"],
                     "valid": cell["valid"],
@@ -1251,6 +1254,8 @@ class BoardAggregator:
                     total_errors += err
                     cells[tid] = {
                         "task_id": tid,
+                        "query_id": f"terminal_bench_4_1:{tid}",
+                        "trace_trial_id": 1,
                         "collection": col,
                         "route": rkey,
                         "passed": passed,

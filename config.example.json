@@ -1,5 +1,5 @@
 {
-  "avavisBaseUrl": "http://127.0.0.1:3000",
+  "avavisBaseUrl": "http://118.196.152.186:8702",
   "avavisConfigDir": "/root/AvaVisualizer/config",
   "defaultCollectionVersion": 3,
   "defaultOwner": "",

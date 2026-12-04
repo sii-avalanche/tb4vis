@@ -117,13 +117,14 @@ console.log(JSON.stringify({ plain: JSON.parse(plain), reSealed }));
                 "nextjs-performance": {"task_id": "nextjs-performance", "query_id": "terminal_bench_4_1:nextjs-performance", "collection": "terminal_bench_4_1_compose", "route": "compose", "passed": 3, "valid": 3, "errors": 0, "total": 3, "pass_rate": 1.0}
             }),
             "103": server.RunRolloutCacheEntry((), time.time(), True, {
-                "jax-speedrun-gpu": {"task_id": "jax-speedrun-gpu", "query_id": "terminal_bench_4_1:jax-speedrun-gpu", "collection": "terminal_bench_4_1_gpu", "route": "gpu", "passed": 0, "valid": 3, "errors": 0, "total": 3, "pass_rate": 0.0}
+                "jax-speedrun-gpu": {"task_id": "jax-speedrun-gpu", "query_id": "terminal_bench_4_1:jax-speedrun-gpu", "trace_trial_id": 0, "collection": "terminal_bench_4_1_gpu", "route": "gpu", "passed": 0, "valid": 3, "errors": 0, "total": 3, "pass_rate": 0.0}
             }),
             "203": server.RunRolloutCacheEntry((), time.time(), True, {
-                "jax-speedrun-gpu": {"task_id": "jax-speedrun-gpu", "query_id": "terminal_bench_4_1:jax-speedrun-gpu", "collection": "terminal_bench_4_1_gpu", "route": "gpu", "passed": 3, "valid": 3, "errors": 0, "total": 3, "pass_rate": 1.0}
+                "jax-speedrun-gpu": {"task_id": "jax-speedrun-gpu", "query_id": "tb4-1119:jax-speedrun-gpu", "trace_trial_id": 1, "collection": "terminal_bench_4_1_gpu", "route": "gpu", "passed": 3, "valid": 3, "errors": 0, "total": 3, "pass_rate": 1.0}
             }),
         }
         self.assertEqual(server.normalize_task_id("terminal_bench_4_1:atrx-vep-crispr"), "atrx-vep-crispr")
+        self.assertEqual(server.normalize_task_id("tb4-1119:jax-speedrun-gpu"), "jax-speedrun-gpu")
         payload = agg._assemble_board_payload("eval", run_rows, rollout_cache, 4)
         self.assertEqual(payload["tasks"]["atrx-vep-crispr"]["query_id"], "terminal_bench_4_1:atrx-vep-crispr")
         # 1 pinned + 2 auto groups (r1, r1_gpu_rerun); combined_v3_opensandbox excluded!
@@ -131,10 +132,14 @@ console.log(JSON.stringify({ plain: JSON.parse(plain), reSealed }));
         pinned = payload["evaluations"][0]
         self.assertTrue(pinned["pinned"])
         self.assertEqual(pinned["routes"]["gpu"]["run_id"], "203")
+        self.assertEqual(pinned["cells"]["jax-speedrun-gpu"]["query_id"], "tb4-1119:jax-speedrun-gpu")
+        self.assertEqual(pinned["cells"]["jax-speedrun-gpu"]["trace_trial_id"], 1)
         # Weighted score for pinned: (0.5*52 + 1.0*11 + 1.0*3) / 66 = 40/66
         self.assertAlmostEqual(pinned["overall"]["weighted_score"], 40.0 / 66.0, places=5)
 
         r1 = next(e for e in payload["evaluations"] if not e["pinned"] and e["run"] == "r1")
+        self.assertEqual(r1["cells"]["jax-speedrun-gpu"]["query_id"], "terminal_bench_4_1:jax-speedrun-gpu")
+        self.assertEqual(r1["cells"]["jax-speedrun-gpu"]["trace_trial_id"], 0)
         # Weighted score for r1: (0.5*52 + 1.0*11 + 0.0*3) / 66 = 37/66
         self.assertAlmostEqual(r1["overall"]["weighted_score"], 37.0 / 66.0, places=5)
         self.assertEqual(r1["overall"]["passed"], 5)

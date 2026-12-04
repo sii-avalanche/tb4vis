@@ -71,15 +71,17 @@
     @media (max-width: 980px) {
       .shell { grid-template-columns: minmax(0, 1fr); }
       .sidebar { position: static !important; height: auto !important; border-right: 0 !important; border-bottom: 1px solid var(--line); }
+      .picker-scroll { max-height: 45vh; }
     }
 
     /* Sidebar */
     .sidebar {
-      position: sticky; top: 0; height: 100vh;
+      position: sticky; top: 0; height: 100vh; height: 100dvh; min-width: 0;
       display: flex; flex-direction: column; gap: 10px;
       background: var(--panel); border-right: 1px solid var(--line);
-      padding: 14px 12px 10px; overflow: hidden;
+      padding: 14px 12px 10px; overflow-y: auto;
     }
+    .sidebar > * { flex-shrink: 0; min-width: 0; }
     .brand {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
       border-bottom: 1px solid var(--line-soft); padding: 0 4px 10px;
@@ -93,7 +95,7 @@
       text-transform: uppercase; letter-spacing: 0.05em; color: var(--fg-muted);
       display: flex; align-items: center; justify-content: space-between;
     }
-    .picker-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .picker-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
     .input, .select {
       width: 100%; min-width: 0; height: 30px; padding: 0 8px;
       border: 1px solid var(--line-strong); border-radius: 6px;
@@ -118,22 +120,24 @@
     .quick-bar { display: flex; flex-wrap: wrap; gap: 4px; }
 
     .picker-scroll {
-      flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-gutter: stable;
+      flex: 1 1 auto; min-height: 6rem; overflow-y: auto; scrollbar-gutter: stable;
       border: 1px solid var(--line); border-radius: 8px; background: var(--panel);
     }
     .model-group-hdr {
       position: sticky; top: 0; z-index: 2;
       display: flex; align-items: center; justify-content: space-between; gap: 6px;
-      padding: 6px 8px; background: var(--panel-subtle); border-bottom: 1px solid var(--line);
+      width: 100%; text-align: left; padding: 6px 8px; background: var(--panel-subtle); border: 0; border-bottom: 1px solid var(--line);
       font-size: 11.5px; font-weight: 700; color: var(--fg-strong);
       cursor: pointer; user-select: none;
     }
     .model-group-hdr:hover { background: var(--content); }
-    .model-name-trunc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); }
+    .model-name, .account-name { min-width: 0; overflow-wrap: anywhere; font-family: var(--font-mono); }
+    .model-group-hdr .pill { flex: none; }
 
     .eval-item {
       display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: center;
-      padding: 7px 8px; border-bottom: 1px solid var(--line-soft);
+      width: 100%; padding: 7px 8px; border: 0; border-bottom: 1px solid var(--line-soft);
+      text-align: left; background: var(--panel);
       cursor: pointer; transition: background 0.1s;
     }
     .eval-item:hover { background: var(--hover); }
@@ -141,13 +145,13 @@
     .eval-item-main { min-width: 0; }
     .eval-run-name {
       font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; color: var(--fg);
-      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      display: block; overflow-wrap: anywhere;
     }
     .eval-meta {
       display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 2px;
       font-size: 10.5px; color: var(--fg-muted); font-family: var(--font-mono);
     }
-    .eval-right { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+    .eval-meta > span { min-width: 0; overflow-wrap: anywhere; }
     .eval-score-mini { font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: var(--fg); }
 
     .sidebar-footer {
@@ -348,7 +352,8 @@
       border-radius: 4px; padding: 0 4px; height: 18px; font-size: 10px; line-height: 16px;
     }
     .mini-icon-btn:hover { border-color: var(--indigo-200); color: var(--indigo-800); background: var(--indigo-50); }
-    .mini-icon-btn.base-on { background: var(--amber-50); border-color: var(--amber-200); color: var(--amber-700); font-weight: 700; }
+    .baseline-picker { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12px; }
+    .baseline-picker .select { width: auto; max-width: min(18rem, 50vw); }
 
     /* Row Levels */
     tr.row-overall td { background: #eef2ff !important; border-bottom: 2px solid var(--indigo-200); }
@@ -373,11 +378,12 @@
     .tree-cell { display: flex; align-items: center; gap: 6px; min-width: 0; }
     .chev { display: inline-block; width: 14px; text-align: center; font-size: 11px; color: var(--fg-muted); transition: transform 0.12s; flex: none; }
     .chev.open { transform: rotate(90deg); }
-    .task-id-text { font-family: var(--font-mono); font-size: 11.5px; color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .row-task .tree-cell { flex-wrap: wrap; }
+    .task-id-text { min-width: 0; overflow-wrap: anywhere; font-family: var(--font-mono); font-size: 11.5px; color: var(--fg); }
     .subcat-chip {
       flex: none; font-size: 10px; padding: 0 5px; border-radius: 4px;
       background: var(--content); color: var(--fg-muted); border: 1px solid var(--line);
-      white-space: nowrap;
+      max-width: 100%; overflow-wrap: anywhere;
     }
 
     /* Metric Cells */
@@ -443,7 +449,9 @@
       const STORAGE_CREDS_KEY = "tb4vis.remembered_login.v1";
       const STORAGE_AVAVIS_URL_KEY = "tb4vis.avavis_base_url.v1";
       const STORAGE_SIDEBAR_KEY = "tb4vis.sidebar_open.v1";
-      const STORAGE_COLS_PREFIX = "tb4vis.columns.v1.";
+      const DEFAULT_AVAVIS_URL = "http://118.196.152.186:8702";
+      const OLD_AVAVIS_URL = "https://agentrl.open-moss.com";
+      const savedAvavisUrl = (localStorage.getItem(STORAGE_AVAVIS_URL_KEY) || "").trim().replace(/\/+$/, "");
 
       const state = {
         auth: null,
@@ -457,7 +465,7 @@
         autoRestoredTried: false,
 
         sidebarOpen: localStorage.getItem(STORAGE_SIDEBAR_KEY) !== "0",
-        avavisBaseUrlOverride: localStorage.getItem(STORAGE_AVAVIS_URL_KEY) || "",
+        avavisBaseUrlOverride: savedAvavisUrl === OLD_AVAVIS_URL ? "" : savedAvavisUrl,
         showKpiStrip: null, // null = auto (open if <= 6 cols, collapsed otherwise)
         showColManager: false,
         colMgrSearch: "",
@@ -472,8 +480,6 @@
 
         // Selected columns (ordered array of evaluation IDs)
         selectedIds: [],
-        selectionInitialized: false,
-        customColumnMode: false, // false = default ALL in chronological order
         baselineId: "",
         dragSourceId: null,
 
@@ -527,9 +533,9 @@
         return "hm-0";
       }
 
-      function effectiveAvavisUrl() {
-        const raw = (state.avavisBaseUrlOverride || state.board?.avavis_base_url || state.auth?.avavisBaseUrl || "").trim();
-        return raw.replace(/\/+$/, "");
+      function configuredAvavisUrl() {
+        const configured = (state.board?.avavis_base_url || state.auth?.avavisBaseUrl || "").trim().replace(/\/+$/, "");
+        return configured && configured !== OLD_AVAVIS_URL ? configured : DEFAULT_AVAVIS_URL;
       }
 
       function activeDbId() {
@@ -537,30 +543,27 @@
         return params.get("db") || state.board?.database_id || state.auth?.databases?.selected?.id || state.auth?.databases?.defaultDatabaseId || "";
       }
 
-      function avavisRunUrl(runId) {
-        const base = effectiveAvavisUrl();
-        if (!base || !runId) return "";
-        const db = activeDbId();
-        const qs = db ? `?db=${encodeURIComponent(db)}` : "";
-        return `${base}/benchmarks/${encodeURIComponent(runId)}${qs}`;
-      }
-
-      function avavisTaskUrl(runId, taskId) {
-        const base = effectiveAvavisUrl();
-        if (!base || !runId || !taskId) return "";
+      function avavisRunUrl(runId, instanceId, trialId = 1) {
+        if (!runId) return "";
+        const base = (state.avavisBaseUrlOverride || configuredAvavisUrl()).replace(/\/+$/, "").replace(/\/distillations$/, "");
         const qs = new URLSearchParams();
         const db = activeDbId();
         if (db) qs.set("db", db);
-        qs.set("instance", taskId);
-        return `${base}/benchmarks/${encodeURIComponent(runId)}?${qs.toString()}`;
+        if (instanceId) {
+          qs.set("instance", instanceId);
+          const search = state.taskQuery.trim();
+          const taskName = instanceId.slice(instanceId.lastIndexOf(":") + 1) || instanceId;
+          qs.set("q", search && instanceId.toLowerCase().includes(search.toLowerCase()) ? search : taskName);
+          if (trialId != null) qs.set("trial", String(trialId));
+        }
+        const query = qs.toString();
+        return `${base}/distillations/${encodeURIComponent(runId)}${query ? "?" + query : ""}`;
       }
 
       function readUrlParams() {
         const p = new URLSearchParams(location.search);
         if (p.has("cols")) {
           state.selectedIds = p.get("cols").split(",").map(s => s.trim()).filter(Boolean);
-          state.selectionInitialized = state.selectedIds.length > 0;
-          state.customColumnMode = state.selectedIds.length > 0;
         }
         if (p.has("base")) state.baselineId = p.get("base") || "";
         if (p.has("route")) state.routeFilter = p.get("route") || "all";
@@ -573,34 +576,12 @@
         if (p.get("sub") === "1") state.groupBySubcategory = true;
       }
 
-      function saveColumnLayout() {
-        const db = activeDbId();
-        if (!db) return;
-        try {
-          if (!state.customColumnMode) {
-            localStorage.removeItem(STORAGE_COLS_PREFIX + db);
-          } else {
-            localStorage.setItem(STORAGE_COLS_PREFIX + db, JSON.stringify({
-              selectedIds: state.selectedIds,
-              baselineId: state.baselineId,
-            }));
-          }
-        } catch { /* ignore storage errors */ }
-      }
-
-      function loadSavedColumnLayout(db) {
-        if (!db) return null;
-        try {
-          const raw = localStorage.getItem(STORAGE_COLS_PREFIX + db);
-          return raw ? JSON.parse(raw) : null;
-        } catch { return null; }
-      }
-
       function syncUrlParams() {
         const p = new URLSearchParams();
         const db = activeDbId();
         if (db && db !== state.auth?.databases?.defaultDatabaseId) p.set("db", db);
-        if (state.customColumnMode && state.selectedIds.length) p.set("cols", state.selectedIds.join(","));
+        if (state.selectedIds.length) p.set("cols", state.selectedIds.join(","));
+        if (!state.selectedIds.includes(state.baselineId)) state.baselineId = "";
         if (state.baselineId) p.set("base", state.baselineId);
         if (state.routeFilter && state.routeFilter !== "all") p.set("route", state.routeFilter);
         if (state.categoryFilter) p.set("cat", state.categoryFilter);
@@ -614,7 +595,6 @@
         if (next !== `${location.pathname}${location.search}`) {
           history.replaceState(null, "", next);
         }
-        saveColumnLayout();
       }
 
       function sortEvaluationsChronological(list, desc = false) {
@@ -627,13 +607,6 @@
         });
       }
 
-      function applyDefaultAllColumns() {
-        const matching = sortEvaluationsChronological(getFilteredPickerEvaluations(), false);
-        state.selectedIds = matching.map(e => e.id);
-        state.customColumnMode = false;
-        syncUrlParams();
-      }
-
       function moveColumnToPosition(sourceId, targetId, placeAfter) {
         if (!sourceId || !targetId || sourceId === targetId) return;
         const fromIdx = state.selectedIds.indexOf(sourceId);
@@ -644,7 +617,6 @@
         if (placeAfter) insertIdx += 1;
         next.splice(insertIdx, 0, sourceId);
         state.selectedIds = next;
-        state.customColumnMode = true;
         syncUrlParams();
         render();
       }
@@ -745,6 +717,7 @@
         if (full) qs.set("full", "1");
         const endpoint = isManual ? `./api/refresh?${qs}` : `./api/board?${qs}`;
         const res = await apiFetch(endpoint, { method: isManual ? "POST" : "GET" });
+        if (db !== activeDbId() || !state.auth?.session) return;
 
         state.loadingBoard = false;
         state.refreshing = false;
@@ -762,12 +735,11 @@
           return;
         }
 
+        const newDatabase = state.board?.database_id !== res.data.database_id;
         state.board = res.data;
         state.lastClientSyncMs = Date.now();
 
-        // Initialize default version filter and selected columns once
-        const validSet = new Set((state.board.evaluations || []).map(e => e.id));
-        if (!state.selectionInitialized) {
+        if (newDatabase) {
           const defVer = state.board.defaults?.collection_version;
           if (!state.filterVersion && defVer != null && (state.board.filters?.collection_versions || []).includes(defVer)) {
             state.filterVersion = String(defVer);
@@ -775,32 +747,10 @@
           if (!state.filterOwner && state.board.defaults?.owner) {
             state.filterOwner = state.board.defaults.owner;
           }
-          const saved = loadSavedColumnLayout(state.board.database_id);
-          if (saved && Array.isArray(saved.selectedIds) && saved.selectedIds.some(id => validSet.has(id))) {
-            state.selectedIds = saved.selectedIds.filter(id => validSet.has(id));
-            if (saved.baselineId && validSet.has(saved.baselineId)) state.baselineId = saved.baselineId;
-            state.customColumnMode = true;
-          } else {
-            // Default: ALL matching evaluations in chronological order (earliest -> latest)
-            const matching = sortEvaluationsChronological(getFilteredPickerEvaluations(), false);
-            state.selectedIds = matching.map(e => e.id);
-            state.customColumnMode = false;
-          }
-          state.selectionInitialized = true;
-          syncUrlParams();
-        } else if (!state.customColumnMode) {
-          // Auto-keep ALL matching evaluations in chronological order when new runs arrive
-          const matching = sortEvaluationsChronological(getFilteredPickerEvaluations(), false);
-          state.selectedIds = matching.map(e => e.id);
-          if (state.baselineId && !validSet.has(state.baselineId)) state.baselineId = "";
-        } else {
-          // Prune vanished evaluation IDs while preserving user's exact order
-          state.selectedIds = state.selectedIds.filter(id => validSet.has(id));
-          if (state.baselineId && !validSet.has(state.baselineId)) {
-            state.baselineId = "";
-          }
         }
-
+        const validSet = new Set(state.board.evaluations.map(e => e.id));
+        state.selectedIds = state.selectedIds.filter(id => validSet.has(id));
+        syncUrlParams();
         render();
       }
 
@@ -1120,7 +1070,7 @@
                 </select>
               </div>
               <div class="quick-bar">
-                <button type="button" class="btn btn-xs ${!state.customColumnMode ? "btn-active" : ""}" id="btn-pick-all" title="显示全部匹配列并按时间先后顺序排列">全部(先→后)</button>
+                <button type="button" class="btn btn-xs" id="btn-pick-all" title="按创建时间选择当前匹配的测评">选择全部</button>
                 <button type="button" class="btn btn-xs" id="btn-pick-latest">每模型最新</button>
                 <button type="button" class="btn btn-xs" id="btn-pick-clear">清空</button>
               </div>
@@ -1132,14 +1082,13 @@
                 const selCnt = items.filter(i => selectedSet.has(i.id)).length;
                 return `
                   <div>
-                    <div class="model-group-hdr" data-toggle-model="${esc(model)}">
-                      <span class="model-name-trunc" title="${esc(model)}">${collapsed ? "▸" : "▾"} ${esc(model)}</span>
+                    <button type="button" class="model-group-hdr" id="pick-model-${esc(encodeURIComponent(model))}" data-toggle-model="${esc(model)}" aria-expanded="${!collapsed}">
+                      <span class="model-name">${collapsed ? "▸" : "▾"} ${esc(model)}</span>
                       <span class="pill ${selCnt ? "pill-indigo" : ""}" style="font-size:10px;padding:0 5px;">${selCnt}/${items.length}</span>
-                    </div>
+                    </button>
                     ${collapsed ? "" : items.map(e => {
                       const posIdx = state.selectedIds.indexOf(e.id);
                       const isSel = posIdx >= 0;
-                      const isBase = state.baselineId === e.id;
                       const score = e.overall?.weighted_score ?? e.overall?.macro_score;
                       const rc = e.routes || {};
                       const rText = [
@@ -1148,27 +1097,22 @@
                         rc.gpu?.present ? `G${rc.gpu.covered_tasks}` : "G—",
                       ].join("·");
                       return `
-                        <div class="eval-item ${isSel ? "selected" : ""}" data-toggle-eval="${esc(e.id)}">
-                          <div class="eval-item-main">
-                            <div class="eval-run-name" title="${esc(e.run)}">
+                        <button type="button" class="eval-item ${isSel ? "selected" : ""}" id="pick-eval-${esc(encodeURIComponent(e.id))}" data-toggle-eval="${esc(e.id)}" aria-pressed="${isSel}">
+                          <span class="eval-item-main">
+                            <span class="eval-run-name" title="${esc(e.run)}">
                               ${isSel ? `<span class="col-pos-badge">#${posIdx + 1}</span> ` : ""}<span class="dot dot-${esc(e.status)}"></span>
                               ${e.pinned ? "★ " : ""}${esc(e.run || e.label)}
-                            </div>
-                            <div class="eval-meta">
+                            </span>
+                            <span class="eval-meta">
                               ${e.model_step != null ? `<span>step ${e.model_step}</span>` : ""}
                               ${e.temperature != null ? `<span>T=${esc(e.temperature)}</span>` : ""}
                               ${e.owner ? `<span>@${esc(e.owner)}</span>` : ""}
                               ${e.collection_version != null ? `<span>v${e.collection_version}</span>` : ""}
                               <span>${rText}</span>
-                            </div>
-                          </div>
-                          <div class="eval-right">
-                            <span class="eval-score-mini">${fmtPct(score)}</span>
-                            <button type="button" class="mini-icon-btn ${isBase ? "base-on" : ""}" data-set-base="${esc(e.id)}" title="设为对比基准 (Baseline)">
-                              ${isBase ? "Base ✓" : "Base"}
-                            </button>
-                          </div>
-                        </div>
+                            </span>
+                          </span>
+                          <span class="eval-score-mini">${fmtPct(score)}</span>
+                        </button>
                       `;
                     }).join("")}
                   </div>
@@ -1180,12 +1124,12 @@
               <details class="settings-box">
                 <summary>AvaVisualizer 跳转设置</summary>
                 <div class="inner">
-                  <input id="avavis-url-input" class="input mono" type="url" value="${esc(effectiveAvavisUrl())}" placeholder="http://127.0.0.1:3000" />
+                  <input id="avavis-url-input" class="input mono" type="url" value="${esc(state.avavisBaseUrlOverride)}" placeholder="${esc(configuredAvavisUrl())}" aria-label="自定义 AvaVisualizer 地址" />
                   <div style="font-size:10.5px;color:var(--fg-muted);">点击任意分数单元格将直接跳转该 AvaVis 页面的单题 Trace。</div>
                 </div>
               </details>
               <div class="account-row">
-                <span class="mono" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${esc(auth.session.username)}">
+                <span class="account-name">
                   ${esc(auth.session.username)} · ${esc(curDb)}
                 </span>
                 <button type="button" class="btn btn-xs" id="btn-logout">退出</button>
@@ -1278,7 +1222,15 @@
                 <button type="button" class="btn btn-xs" id="btn-sort-desc" title="按创建时间从晚到早排列">时间 新→旧</button>
                 <button type="button" class="btn btn-xs" id="btn-sort-score" title="按当前总分从高到低排列">得分 高→低</button>
                 <button type="button" class="btn btn-xs" id="btn-sort-name" title="按模型名字母排序">模型名 A→Z</button>
-                <button type="button" class="btn btn-xs btn-active" id="btn-reset-cols" title="恢复显示全部列并按先后顺序排列">恢复默认 (全部·先→后)</button>
+                ${selectedEvals.length ? `
+                  <label class="baseline-picker">对比基准
+                    <select class="select" id="baseline-select">
+                      <option value="">不设基准</option>
+                      ${selectedEvals.map((e, i) => `<option value="${esc(e.id)}" ${state.baselineId === e.id ? "selected" : ""}>#${i + 1} · ${esc(e.model)} · ${esc(e.run)}</option>`).join("")}
+                    </select>
+                  </label>
+                  <button type="button" class="btn btn-xs" id="btn-reset-cols">清空选择</button>
+                ` : ""}
               </div>
             </div>
 
@@ -1328,11 +1280,10 @@
               <div class="toolbar">
                 <div class="toolbar-group">
                   <button type="button" class="btn btn-xs btn-active" id="btn-toggle-col-mgr">列控制 (0/${totalAvailable})</button>
-                  <button type="button" class="btn btn-xs" id="btn-reset-cols">恢复默认 (全部·先→后)</button>
                 </div>
               </div>
               ${state.showColManager ? renderColumnManager(selectedEvals) : ""}
-              <div class="empty-state">当前未显示任何对比列，请点击「恢复默认 (全部·先→后)」或从左侧栏勾选。</div>
+              <div class="empty-state">请选择要查看的测评。点击左栏中的测评名称或在「列控制」中添加。</div>
             </div>
           `;
         }
@@ -1573,7 +1524,6 @@
                       </div>
                     </th>
                     ${selectedEvals.map((e, idx) => {
-                      const isBase = e.id === state.baselineId;
                       const createdShort = e.created_at ? e.created_at.slice(5, 16).replace("T", " ") : "";
                       return `
                         <th class="col-draggable" draggable="true" data-drag-col="${esc(e.id)}" title="按住拖拽调整列位置\n模型: ${esc(e.model)}\nRun: ${esc(e.run)}\n时间: ${esc(e.created_at || "")}">
@@ -1590,7 +1540,6 @@
                               ${e.temperature != null ? `T=${esc(e.temperature)} · ` : ""}${e.owner ? `@${esc(e.owner)}` : ""}${createdShort ? ` · ${createdShort}` : ""}
                             </div>
                             <div class="col-hdr-actions">
-                              <button type="button" class="mini-icon-btn ${isBase ? "base-on" : ""}" data-set-base="${esc(e.id)}" title="设为 Baseline">${isBase ? "Base" : "基准"}</button>
                               ${idx > 0 ? `<button type="button" class="mini-icon-btn" data-move-first="${esc(e.id)}" title="置最左 (#1)">⇤</button>` : ""}
                               ${idx > 0 ? `<button type="button" class="mini-icon-btn" data-move-left="${esc(e.id)}" title="左移一列">←</button>` : ""}
                               ${idx < selectedEvals.length - 1 ? `<button type="button" class="mini-icon-btn" data-move-right="${esc(e.id)}" title="右移一列">→</button>` : ""}
@@ -1632,7 +1581,7 @@
               const c = cells[i];
               const runId = c?.run_id || e.routes?.[taskObj.route]?.run_id || "";
               const exactQueryId = c?.query_id || taskObj.query_id || tid;
-              const href = c && runId ? avavisTaskUrl(runId, exactQueryId) : "";
+              const href = c && runId ? avavisRunUrl(runId, exactQueryId, c.trace_trial_id) : "";
               const tip = c
                 ? `${e.model} · ${tid}\n通过率: ${fmtPct(c.pass_rate)} (${c.passed}/${c.valid}${c.errors ? `, ${c.errors} err` : ""})\nrun_id: #${runId} · instance: ${exactQueryId}\n点击跳转 AvaVisualizer 查看单题 Trace`
                 : `${e.model} 暂无该题结果`;
@@ -1696,7 +1645,10 @@
 
       function render() {
         const root = document.getElementById("app");
-        // Preserve focus & cursor inside search inputs across renders
+        const oldSidebar = root.querySelector(".sidebar");
+        const sidebarTop = oldSidebar?.scrollTop || 0;
+        const pickerTop = oldSidebar?.querySelector(".picker-scroll").scrollTop || 0;
+        const settingsOpen = oldSidebar?.querySelector(".settings-box").open || false;
         const activeId = document.activeElement?.id;
         const selStart = document.activeElement?.selectionStart;
         const selEnd = document.activeElement?.selectionEnd;
@@ -1718,10 +1670,16 @@
         root.innerHTML = renderDashboard();
         bindDashboardEvents();
 
-        if (activeId && (activeId === "picker-search" || activeId === "task-search" || activeId === "avavis-url-input" || activeId === "col-mgr-search")) {
+        const sidebar = root.querySelector(".sidebar");
+        if (sidebar) {
+          sidebar.querySelector(".settings-box").open = settingsOpen;
+          sidebar.scrollTop = sidebarTop;
+          sidebar.querySelector(".picker-scroll").scrollTop = pickerTop;
+        }
+        if (activeId) {
           const el = document.getElementById(activeId);
           if (el) {
-            el.focus();
+            el.focus({ preventScroll: true });
             if (typeof selStart === "number" && el.setSelectionRange) {
               try { el.setSelectionRange(selStart, selEnd); } catch {}
             }
@@ -1798,7 +1756,7 @@
           state.board = null;
           state.selectedIds = [];
           state.baselineId = "";
-          state.selectionInitialized = false;
+          state.refreshing = false;
           await loadBoard(false);
         });
 
@@ -1836,35 +1794,29 @@
 
         byId("picker-search")?.addEventListener("input", (ev) => {
           state.pickerQuery = ev.target.value;
-          if (!state.customColumnMode) applyDefaultAllColumns();
           render();
         });
         byId("filter-version")?.addEventListener("change", (ev) => {
           state.filterVersion = ev.target.value;
-          if (!state.customColumnMode) applyDefaultAllColumns();
-          else syncUrlParams();
+          syncUrlParams();
           render();
         });
         byId("filter-owner")?.addEventListener("change", (ev) => {
           state.filterOwner = ev.target.value;
-          if (!state.customColumnMode) applyDefaultAllColumns();
-          else syncUrlParams();
+          syncUrlParams();
           render();
         });
         byId("filter-temp")?.addEventListener("change", (ev) => {
           state.filterTemp = ev.target.value;
-          if (!state.customColumnMode) applyDefaultAllColumns();
-          else syncUrlParams();
+          syncUrlParams();
           render();
         });
         byId("filter-status")?.addEventListener("change", (ev) => {
           state.filterStatus = ev.target.value;
-          if (!state.customColumnMode) applyDefaultAllColumns();
           render();
         });
 
         byId("btn-pick-latest")?.addEventListener("click", () => {
-          const seen = new Set();
           const picked = [];
           // Pick latest created per (model, temperature), then keep chronological order
           const latestPerKey = new Map();
@@ -1876,38 +1828,31 @@
             picked.push(e.id);
           }
           state.selectedIds = picked;
-          state.customColumnMode = true;
           syncUrlParams();
           render();
         });
         byId("btn-pick-all")?.addEventListener("click", () => {
-          applyDefaultAllColumns();
-          render();
-        });
-        byId("btn-reset-cols")?.addEventListener("click", () => {
-          applyDefaultAllColumns();
-          render();
-        });
-        byId("btn-pick-clear")?.addEventListener("click", () => {
-          state.selectedIds = [];
-          state.baselineId = "";
-          state.customColumnMode = true;
+          state.selectedIds = sortEvaluationsChronological(getFilteredPickerEvaluations()).map(e => e.id);
           syncUrlParams();
           render();
         });
+        function clearSelection() {
+          state.selectedIds = [];
+          syncUrlParams();
+          render();
+        }
+        byId("btn-reset-cols")?.addEventListener("click", clearSelection);
+        byId("btn-pick-clear")?.addEventListener("click", clearSelection);
 
         byId("btn-sort-asc")?.addEventListener("click", () => {
           const ordered = sortEvaluationsChronological(getSelectedEvaluations(), false);
           state.selectedIds = ordered.map(e => e.id);
-          const allDefault = sortEvaluationsChronological(getFilteredPickerEvaluations(), false).map(e => e.id);
-          state.customColumnMode = JSON.stringify(state.selectedIds) !== JSON.stringify(allDefault);
           syncUrlParams();
           render();
         });
         byId("btn-sort-desc")?.addEventListener("click", () => {
           const ordered = sortEvaluationsChronological(getSelectedEvaluations(), true);
           state.selectedIds = ordered.map(e => e.id);
-          state.customColumnMode = true;
           syncUrlParams();
           render();
         });
@@ -1918,7 +1863,6 @@
             return sb - sa;
           });
           state.selectedIds = ordered.map(e => e.id);
-          state.customColumnMode = true;
           syncUrlParams();
           render();
         });
@@ -1927,7 +1871,6 @@
             `${a.model}/${a.run}`.localeCompare(`${b.model}/${b.run}`)
           );
           state.selectedIds = ordered.map(e => e.id);
-          state.customColumnMode = true;
           syncUrlParams();
           render();
         });
@@ -1948,8 +1891,7 @@
         });
 
         document.querySelectorAll("[data-toggle-eval]").forEach(el => {
-          el.addEventListener("click", (ev) => {
-            if (ev.target.closest("[data-set-base]")) return;
+          el.addEventListener("click", () => {
             const id = el.getAttribute("data-toggle-eval");
             const idx = state.selectedIds.indexOf(id);
             if (idx >= 0) {
@@ -1958,7 +1900,6 @@
             } else {
               state.selectedIds.push(id);
             }
-            state.customColumnMode = true;
             syncUrlParams();
             render();
           });
@@ -1969,29 +1910,16 @@
             const id = btn.getAttribute("data-add-col");
             if (id && !state.selectedIds.includes(id)) {
               state.selectedIds.push(id);
-              state.customColumnMode = true;
               syncUrlParams();
               render();
             }
           });
         });
 
-        document.querySelectorAll("[data-set-base]").forEach(btn => {
-          btn.addEventListener("click", (ev) => {
-            ev.stopPropagation();
-            const id = btn.getAttribute("data-set-base");
-            if (state.baselineId === id) {
-              state.baselineId = "";
-            } else {
-              state.baselineId = id;
-              if (!state.selectedIds.includes(id)) {
-                state.selectedIds.unshift(id);
-                state.customColumnMode = true;
-              }
-            }
-            syncUrlParams();
-            render();
-          });
+        byId("baseline-select")?.addEventListener("change", (ev) => {
+          state.baselineId = ev.target.value;
+          syncUrlParams();
+          render();
         });
 
         document.querySelectorAll("[data-move-first]").forEach(btn => {
@@ -2002,7 +1930,6 @@
             if (i > 0) {
               state.selectedIds.splice(i, 1);
               state.selectedIds.unshift(id);
-              state.customColumnMode = true;
               syncUrlParams();
               render();
             }
@@ -2015,7 +1942,6 @@
             const i = state.selectedIds.indexOf(id);
             if (i > 0) {
               [state.selectedIds[i - 1], state.selectedIds[i]] = [state.selectedIds[i], state.selectedIds[i - 1]];
-              state.customColumnMode = true;
               syncUrlParams();
               render();
             }
@@ -2028,7 +1954,6 @@
             const i = state.selectedIds.indexOf(id);
             if (i >= 0 && i < state.selectedIds.length - 1) {
               [state.selectedIds[i + 1], state.selectedIds[i]] = [state.selectedIds[i], state.selectedIds[i + 1]];
-              state.customColumnMode = true;
               syncUrlParams();
               render();
             }
@@ -2040,7 +1965,6 @@
             const id = btn.getAttribute("data-remove-col");
             state.selectedIds = state.selectedIds.filter(x => x !== id);
             if (state.baselineId === id) state.baselineId = "";
-            state.customColumnMode = true;
             syncUrlParams();
             render();
           });

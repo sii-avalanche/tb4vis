@@ -24,7 +24,8 @@
 4. **与 AvaVisualizer 一致的认证与一键跳转**：
    - 默认使用 **PostgreSQL 个人账号登录**，Cookie 格式与 AvaVis `session-seal.ts`（AES-256-GCM）字节级兼容；同域反向代理且共享 `AVAVIS_CONFIG_DIR` 时自动单点免登。
    - 可选开启 **访问口令模式**（设置 `TB4VIS_PASSCODE` + `TB4VIS_SERVICE_POSTGRES_URL`）。
-   - 点击任意题目单元格直接跳转到 `${AVAVIS_BASE_URL}/benchmarks/<run_id>?db=<db>&instance=<query_id>` 查看单题 Trace。
+   - 看板默认空白。从左栏选择测评后，点击单题分数即可查看 Trace。默认入口为 `http://118.196.152.186:8702/distillations/<run_id>?db=<db>&instance=<query_id>&q=<搜索词>&trial=<trial_id>`。链接使用该次运行的原始 instance ID，优先打开 trial 1，缺少时打开该题最小的可用 trial。点击 CPU、Compose 或 GPU 的汇总分可打开整次运行。
+   - 选中多组测评后，可在「列控制」选择对比基准，查看其余列与该列相差的百分点。分享带有 `cols` 的看板地址可以复现已选列。
 
 ## 运行流程与端口
 
@@ -34,7 +35,7 @@ flowchart LR
     browser["浏览器"] -->|HTTPS 443| proxy["Caddy 或 Nginx"]
     proxy -->|HTTP 8788| app["server.py · 网页和 API"]
     app -->|只读 SQL| db
-    browser -->|点击题目查看 Trace| avavis["AvaVisualizer · HTTPS 443"]
+    browser -->|点击题目查看 Trace| avavis["AvaVisualizer · 默认 HTTP 8702"]
 ```
 
 浏览器打开首页后先调用 `GET /api/auth/context`。使用 PostgreSQL 账号登录时，服务通过数据库验证账号，再向浏览器写入会话 Cookie。登录后的页面用 `GET /api/board` 读取内存快照，快照过期时服务会刷新。页面可见且开启自动刷新时会定时拉取，点击「立即刷新」会调用 `POST /api/refresh`。题目详情由浏览器直接打开 `AVAVIS_BASE_URL` 指向的 AvaVisualizer。
@@ -61,7 +62,7 @@ TB4VIS_TRUST_PROXY=1
 TB4VIS_ALLOW_INSECURE_HTTP=0
 TB4VIS_POSTGRES_URL=postgresql://pg.example.internal:5432/agentrl
 TB4VIS_DB_ID=agentrl
-AVAVIS_BASE_URL=https://avavis.example.com
+AVAVIS_BASE_URL=http://118.196.152.186:8702
 TB4VIS_REFRESH_INTERVAL=45
 TB4VIS_FINISHED_TTL=600
 ```
