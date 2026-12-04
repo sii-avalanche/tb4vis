@@ -4,5 +4,6 @@
 /config.json
 /config/
 *.log
+/.venv/
 __pycache__/
 *.py[cod]
