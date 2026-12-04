@@ -266,9 +266,9 @@
     }
 
     /* Comparison Matrix Table */
-    .table-wrap { overflow: auto; max-height: calc(100vh - 210px); position: relative; }
+    .table-wrap { overflow: auto; max-height: calc(100vh - 210px); position: relative; container-type: inline-size; }
     table.matrix {
-      width: 100%; border-collapse: separate; border-spacing: 0;
+      table-layout: fixed; border-collapse: separate; border-spacing: 0;
       font-size: 12px;
     }
     table.matrix th, table.matrix td {
@@ -280,24 +280,47 @@
     table.matrix thead th {
       position: sticky; top: 0; z-index: 10;
       background: #f8fafc; border-bottom: 2px solid var(--line-strong);
-      padding: 8px 10px; text-align: right; font-weight: 600;
+      padding: 8px 14px 8px 10px; text-align: right; font-weight: 600;
+    }
+    table.matrix .col-task {
+      left: 0;
+      /* Let a wide pinned column scroll far enough to expose scores on narrow screens. */
+      left: min(0px, calc(100cqw - var(--task-width) - 112px));
+      overflow-wrap: anywhere;
     }
     table.matrix thead th.col-task {
-      left: 0; z-index: 20; text-align: left; min-width: 280px; max-width: 360px;
+      z-index: 20; text-align: left;
       border-right: 1px solid var(--line-strong);
     }
     table.matrix tbody td.col-task {
-      position: sticky; left: 0; z-index: 5; background: var(--panel);
+      position: sticky; z-index: 5; background: var(--panel);
       border-right: 1px solid var(--line-strong);
-      padding: 6px 10px; text-align: left; min-width: 280px; max-width: 360px;
+      padding: 6px 10px; text-align: left;
     }
     table.matrix tbody tr:hover td.col-task { background: #f8fafc; }
 
-    .col-hdr-box { min-width: 138px; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
-    .col-hdr-top { display: flex; align-items: center; gap: 4px; max-width: 175px; }
+    .col-hdr-box { min-width: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+    .col-hdr-top { display: flex; align-items: center; gap: 4px; max-width: 100%; }
     .col-hdr-model { font-family: var(--font-mono); font-size: 11.5px; font-weight: 700; color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .col-hdr-sub { font-family: var(--font-mono); font-size: 10px; color: var(--fg-muted); max-width: 175px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .col-hdr-actions { display: flex; align-items: center; gap: 3px; margin-top: 2px; }
+    .col-hdr-sub { font-family: var(--font-mono); font-size: 10px; color: var(--fg-muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .col-hdr-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 3px; margin-top: 2px; }
+    .column-resizer {
+      position: absolute; inset: 0 0 0 auto; width: 12px; cursor: col-resize;
+      touch-action: none; user-select: none;
+    }
+    .column-resizer::before {
+      content: ""; position: absolute; right: 2px; top: 25%; bottom: 25%; width: 3px;
+      border-inline: 1px solid var(--line-strong);
+    }
+    .column-resizer:is(:hover, :focus-visible, .resizing)::before { border-color: var(--indigo-600); }
+    .column-resizer:is(:focus-visible, .resizing)::after {
+      content: attr(aria-valuenow) " px"; position: absolute; right: 5px; top: 2px; white-space: nowrap;
+      padding: 1px 5px; border-radius: 4px; background: var(--fg-strong); color: white; font: 11px var(--font-mono);
+    }
+    @media (pointer: coarse) {
+      .column-resizer { width: 24px; }
+      table.matrix thead th { padding-right: 26px; }
+    }
     th.col-draggable { cursor: grab; user-select: none; transition: background 0.1s, box-shadow 0.1s; }
     th.col-draggable:active { cursor: grabbing; }
     th.col-draggable.dragging { opacity: 0.45; background: var(--indigo-50) !important; }
@@ -375,10 +398,9 @@
     tr.row-task.depth-4 td.col-task { padding-left: 54px !important; }
     tr.row-task:hover td:not(.col-task) { filter: brightness(0.975); }
 
-    .tree-cell { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .tree-cell { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
     .chev { display: inline-block; width: 14px; text-align: center; font-size: 11px; color: var(--fg-muted); transition: transform 0.12s; flex: none; }
     .chev.open { transform: rotate(90deg); }
-    .row-task .tree-cell { flex-wrap: wrap; }
     .task-id-text { min-width: 0; overflow-wrap: anywhere; font-family: var(--font-mono); font-size: 11.5px; color: var(--fg); }
     .subcat-chip {
       flex: none; font-size: 10px; padding: 0 5px; border-radius: 4px;
@@ -397,6 +419,7 @@
     .cell-rate { font-size: 12px; font-weight: 600; color: var(--fg); display: inline-flex; align-items: center; gap: 4px; }
     .cell-rate.is-best { font-weight: 800; color: var(--emerald-800); text-decoration: underline; text-decoration-color: rgba(6, 95, 70, 0.35); text-underline-offset: 2px; }
     .cell-sub { font-size: 10.5px; color: var(--fg-muted); display: inline-flex; align-items: center; gap: 4px; }
+    .cell-rate, .cell-sub { max-width: 100%; flex-wrap: wrap; justify-content: flex-end; overflow-wrap: anywhere; }
     .cell-err { color: var(--rose-700); font-weight: 600; }
     .cell-dash { color: var(--fg-faint); font-weight: 500; }
 
@@ -449,6 +472,11 @@
       const STORAGE_CREDS_KEY = "tb4vis.remembered_login.v1";
       const STORAGE_AVAVIS_URL_KEY = "tb4vis.avavis_base_url.v1";
       const STORAGE_SIDEBAR_KEY = "tb4vis.sidebar_open.v1";
+      const WIDTH_STORAGE_PREFIX = "tb4vis.matrix_width.v1.";
+      const MIN_COLUMN_WIDTH = 120;
+      const MAX_COLUMN_WIDTH = 1200;
+      const columnWidths = new Map();
+      let activeColumnResize = null;
       const DEFAULT_AVAVIS_URL = "http://118.196.152.186:8702";
       const OLD_AVAVIS_URL = "https://agentrl.open-moss.com";
       const savedAvavisUrl = (localStorage.getItem(STORAGE_AVAVIS_URL_KEY) || "").trim().replace(/\/+$/, "");
@@ -1215,7 +1243,7 @@
             <div class="col-mgr-head">
               <div class="toolbar-group">
                 <strong style="font-size:12px;">列显示与顺序管理</strong>
-                <span class="mono" style="font-size:11px;color:var(--fg-muted);">拖拽下方标签或直接拖拽表头即可调整列位置</span>
+                <span class="mono" style="font-size:11px;color:var(--fg-muted);">拖动标签或表头换位，拖动表头右边缘调宽。</span>
               </div>
               <div class="toolbar-group">
                 <button type="button" class="btn btn-xs" id="btn-sort-asc" title="按创建时间从早到晚排列">时间 先→后</button>
@@ -1271,6 +1299,27 @@
         `;
       }
 
+      function defaultColumnWidth(key) {
+        return key === "task" ? 320 : 180;
+      }
+
+      function getColumnWidth(key) {
+        if (!columnWidths.has(key)) {
+          let saved;
+          try { saved = Number(localStorage.getItem(WIDTH_STORAGE_PREFIX + key)); } catch {}
+          const valid = Number.isInteger(saved) && saved >= MIN_COLUMN_WIDTH && saved <= MAX_COLUMN_WIDTH;
+          columnWidths.set(key, valid ? saved : defaultColumnWidth(key));
+        }
+        return columnWidths.get(key);
+      }
+
+      function renderColumnResizer(column, label) {
+        return `<span class="column-resizer" role="separator" tabindex="0" aria-orientation="vertical"
+          id="resize-${esc(encodeURIComponent(column.key))}" data-width-key="${esc(column.key)}"
+          aria-label="调整${esc(label)}列宽（像素）" aria-valuenow="${column.width}" aria-valuemin="${MIN_COLUMN_WIDTH}" aria-valuemax="${MAX_COLUMN_WIDTH}"
+          title="拖动或按左右方向键调宽，双击或按回车恢复默认宽度"></span>`;
+      }
+
       function renderMatrix(selectedEvals) {
         const board = state.board;
         const totalAvailable = getFilteredPickerEvaluations().length;
@@ -1288,6 +1337,9 @@
           `;
         }
 
+        const columns = ["task", ...selectedEvals.map(e => `${board.database_id}:${e.id}`)]
+          .map(key => ({ key, width: getColumnWidth(key) }));
+        const tableWidth = columns.reduce((total, column) => total + column.width, 0);
         const tasksMap = board.tasks || {};
         const baseEval = selectedEvals.find(e => e.id === state.baselineId) || null;
         const visibleRoutes = (board.routes || []).filter(rt => state.routeFilter === "all" || rt.key === state.routeFilter);
@@ -1514,7 +1566,8 @@
             ${state.showColManager ? renderColumnManager(selectedEvals) : ""}
 
             <div class="table-wrap">
-              <table class="matrix">
+              <table class="matrix" id="comparison-matrix" style="width:${tableWidth}px;--task-width:${columns[0].width}px">
+                <colgroup>${columns.map(col => `<col style="width:${col.width}px">`).join("")}</colgroup>
                 <thead>
                   <tr>
                     <th class="col-task">
@@ -1522,12 +1575,13 @@
                         <span>分组 / 题目 (拖拽列头换位 · 点分数跳 Trace)</span>
                         <span class="mono" style="font-size:10.5px;color:var(--fg-muted);">${allVisibleTaskIds.length} 题</span>
                       </div>
+                      ${renderColumnResizer(columns[0], "分组 / 题目")}
                     </th>
                     ${selectedEvals.map((e, idx) => {
                       const createdShort = e.created_at ? e.created_at.slice(5, 16).replace("T", " ") : "";
                       return `
-                        <th class="col-draggable" draggable="true" data-drag-col="${esc(e.id)}" title="按住拖拽调整列位置\n模型: ${esc(e.model)}\nRun: ${esc(e.run)}\n时间: ${esc(e.created_at || "")}">
-                          <div class="col-hdr-box">
+                        <th class="col-draggable" data-drag-col="${esc(e.id)}" title="按住拖拽调整列位置\n模型: ${esc(e.model)}\nRun: ${esc(e.run)}\n时间: ${esc(e.created_at || "")}">
+                          <div class="col-hdr-box" draggable="true">
                             <div class="col-hdr-top" title="${esc(e.model)}">
                               <span class="col-pos-badge">#${idx + 1}</span>
                               <span class="dot dot-${esc(e.status)}"></span>
@@ -1546,6 +1600,7 @@
                               <button type="button" class="mini-icon-btn" data-remove-col="${esc(e.id)}" title="隐藏该列">×</button>
                             </div>
                           </div>
+                          ${renderColumnResizer(columns[idx + 1], `${e.model} · ${e.run}`)}
                         </th>
                       `;
                     }).join("")}
@@ -1644,7 +1699,15 @@
       }
 
       function render() {
+        if (activeColumnResize && state.auth?.session) {
+          activeColumnResize.renderPending = true;
+          return;
+        }
+        activeColumnResize = null;
         const root = document.getElementById("app");
+        const oldMatrix = root.querySelector(".table-wrap");
+        const matrixLeft = oldMatrix?.scrollLeft || 0;
+        const matrixTop = oldMatrix?.scrollTop || 0;
         const oldSidebar = root.querySelector(".sidebar");
         const sidebarTop = oldSidebar?.scrollTop || 0;
         const pickerTop = oldSidebar?.querySelector(".picker-scroll").scrollTop || 0;
@@ -1670,6 +1733,11 @@
         root.innerHTML = renderDashboard();
         bindDashboardEvents();
 
+        const matrix = root.querySelector(".table-wrap");
+        if (matrix && oldMatrix) {
+          matrix.scrollLeft = matrixLeft;
+          matrix.scrollTop = matrixTop;
+        }
         const sidebar = root.querySelector(".sidebar");
         if (sidebar) {
           sidebar.querySelector(".settings-box").open = settingsOpen;
@@ -1732,8 +1800,89 @@
         });
       }
 
+      function bindColumnResizers(table) {
+        if (!table) return;
+        const cols = table.querySelector("colgroup").children;
+
+        function setWidth(handle, requested) {
+          const width = Math.max(MIN_COLUMN_WIDTH, Math.min(MAX_COLUMN_WIDTH, Math.round(requested)));
+          const previous = Number(handle.getAttribute("aria-valuenow"));
+          if (width === previous) return;
+          cols[handle.closest("th").cellIndex].style.width = `${width}px`;
+          table.style.width = `${parseFloat(table.style.width) + width - previous}px`;
+          if (handle.dataset.widthKey === "task") table.style.setProperty("--task-width", `${width}px`);
+          handle.setAttribute("aria-valuenow", String(width));
+        }
+
+        function saveWidth(handle) {
+          const key = handle.dataset.widthKey;
+          const width = Number(handle.getAttribute("aria-valuenow"));
+          columnWidths.set(key, width);
+          try { localStorage.setItem(WIDTH_STORAGE_PREFIX + key, String(width)); } catch {}
+        }
+
+        table.addEventListener("pointerdown", event => {
+          const handle = event.target.closest(".column-resizer");
+          if (!handle || event.button !== 0 || !event.isPrimary || activeColumnResize) return;
+          event.preventDefault();
+          handle.focus({ preventScroll: true });
+          handle.setPointerCapture(event.pointerId);
+          handle.classList.add("resizing");
+          activeColumnResize = {
+            handle, pointerId: event.pointerId, startX: event.clientX,
+            startWidth: Number(handle.getAttribute("aria-valuenow")), renderPending: false,
+          };
+        });
+
+        table.addEventListener("pointermove", event => {
+          const drag = activeColumnResize;
+          if (drag?.pointerId === event.pointerId) {
+            setWidth(drag.handle, drag.startWidth + event.clientX - drag.startX);
+          }
+        });
+
+        function finishResize(event) {
+          const drag = activeColumnResize;
+          if (!drag || drag.pointerId !== event.pointerId) return;
+          if (event.type === "pointerup") {
+            setWidth(drag.handle, drag.startWidth + event.clientX - drag.startX);
+            saveWidth(drag.handle);
+          } else {
+            setWidth(drag.handle, drag.startWidth);
+          }
+          activeColumnResize = null;
+          drag.handle.classList.remove("resizing");
+          if (drag.renderPending) render();
+        }
+        table.addEventListener("pointerup", finishResize);
+        table.addEventListener("pointercancel", finishResize);
+        table.addEventListener("lostpointercapture", finishResize);
+
+        function resetWidth(handle) {
+          setWidth(handle, defaultColumnWidth(handle.dataset.widthKey));
+          saveWidth(handle);
+        }
+        table.addEventListener("dblclick", event => {
+          const handle = event.target.closest(".column-resizer");
+          if (handle) resetWidth(handle);
+        });
+        table.addEventListener("keydown", event => {
+          const handle = event.target.closest(".column-resizer");
+          if (!handle || activeColumnResize) return;
+          if (event.key === "Enter") {
+            event.preventDefault();
+            resetWidth(handle);
+          } else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+            event.preventDefault();
+            setWidth(handle, Number(handle.getAttribute("aria-valuenow")) + (event.key === "ArrowLeft" ? -8 : 8));
+            saveWidth(handle);
+          }
+        });
+      }
+
       function bindDashboardEvents() {
         const byId = id => document.getElementById(id);
+        bindColumnResizers(byId("comparison-matrix"));
 
         byId("btn-close-sidebar")?.addEventListener("click", () => {
           state.sidebarOpen = false;
@@ -1973,7 +2122,7 @@
         // Drag-and-drop column reordering (works on both table headers and column manager chips!)
         document.querySelectorAll("[data-drag-col]").forEach(el => {
           el.addEventListener("dragstart", (ev) => {
-            if (ev.target.closest("button")) { ev.preventDefault(); return; }
+            if (activeColumnResize || ev.target.closest("button, .column-resizer")) { ev.preventDefault(); return; }
             const id = el.getAttribute("data-drag-col");
             state.dragSourceId = id;
             el.classList.add("dragging");
