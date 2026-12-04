@@ -1,0 +1,8 @@
+.env
+.env.*
+!.env.example
+/config.json
+/config/
+*.log
+__pycache__/
+*.py[cod]

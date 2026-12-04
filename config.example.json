@@ -1,0 +1,21 @@
+{
+  "avavisBaseUrl": "http://127.0.0.1:3000",
+  "avavisConfigDir": "/root/AvaVisualizer/config",
+  "defaultCollectionVersion": 3,
+  "defaultOwner": "",
+  "refreshIntervalSec": 45,
+  "finishedTtlSec": 600,
+  "pinnedModels": [
+    {
+      "id": "example-pinned-model",
+      "label": "Example Model (custom 3-route bind)",
+      "model": "example-model",
+      "run": "custom_combined",
+      "temperature": "1.0",
+      "owner": "alice",
+      "cpuRunId": "",
+      "composeRunId": "",
+      "gpuRunId": ""
+    }
+  ]
+}

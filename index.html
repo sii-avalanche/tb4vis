@@ -1,0 +1,2177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Terminal-Bench 4.1 · AvaVis Monitor</title>
+  <style>
+    :root {
+      --font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI Variable", "Segoe UI", system-ui, "PingFang SC", "Noto Sans CJK SC", sans-serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", "Menlo", "Consolas", monospace;
+
+      --page: #f8fafc;
+      --panel: #ffffff;
+      --panel-subtle: #f8fafc;
+      --content: #f1f5f9;
+      --hover: #f8fafc;
+      --active: #eef2ff;
+      --active-border: #c7d2fe;
+
+      --fg: #020617;
+      --fg-strong: #334155;
+      --fg-muted: #64748b;
+      --fg-faint: #94a3b8;
+      --fg-active: #3730a3;
+
+      --line: #e2e8f0;
+      --line-soft: #f1f5f9;
+      --line-strong: #cbd5e1;
+
+      --indigo-50: #eef2ff;
+      --indigo-100: #e0e7ff;
+      --indigo-200: #c7d2fe;
+      --indigo-500: #6366f1;
+      --indigo-600: #4f46e5;
+      --indigo-800: #3730a3;
+
+      --emerald-50: #ecfdf5;
+      --emerald-100: #d1fae5;
+      --emerald-200: #a7f3d0;
+      --emerald-700: #047857;
+      --emerald-800: #065f46;
+
+      --amber-50: #fffbeb;
+      --amber-100: #fef3c7;
+      --amber-200: #fde68a;
+      --amber-700: #b45309;
+
+      --rose-50: #fff1f2;
+      --rose-100: #ffe4e6;
+      --rose-200: #fecdd3;
+      --rose-700: #be123c;
+      --rose-800: #9f1239;
+
+      --blue-50: #eff6ff;
+      --blue-200: #bfdbfe;
+      --blue-700: #1d4ed8;
+    }
+
+    * { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; }
+    html, body { margin: 0; padding: 0; min-height: 100%; background: var(--page); color: var(--fg); font-family: var(--font-sans); font-size: 13px; line-height: 1.45; }
+    button, input, select { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: default; opacity: 0.55; }
+    a { color: inherit; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    /* Layout Shell */
+    .shell { display: grid; min-height: 100vh; grid-template-columns: 276px minmax(0, 1fr); }
+    .shell.sidebar-closed { grid-template-columns: minmax(0, 1fr); }
+    @media (max-width: 980px) {
+      .shell { grid-template-columns: minmax(0, 1fr); }
+      .sidebar { position: static !important; height: auto !important; border-right: 0 !important; border-bottom: 1px solid var(--line); }
+    }
+
+    /* Sidebar */
+    .sidebar {
+      position: sticky; top: 0; height: 100vh;
+      display: flex; flex-direction: column; gap: 10px;
+      background: var(--panel); border-right: 1px solid var(--line);
+      padding: 14px 12px 10px; overflow: hidden;
+    }
+    .brand {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      border-bottom: 1px solid var(--line-soft); padding: 0 4px 10px;
+    }
+    .brand-title { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; color: var(--fg); }
+    .brand-sub { font-size: 11px; color: var(--fg-muted); font-family: var(--font-mono); }
+
+    .sidebar-section { display: grid; gap: 6px; padding: 0 2px; }
+    .section-label {
+      font-family: var(--font-mono); font-size: 10.5px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.05em; color: var(--fg-muted);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .picker-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .input, .select {
+      width: 100%; min-width: 0; height: 30px; padding: 0 8px;
+      border: 1px solid var(--line-strong); border-radius: 6px;
+      background: var(--panel); color: var(--fg); font-size: 12px;
+      outline: none; transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .input:focus, .select:focus { border-color: var(--indigo-500); box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.15); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      height: 30px; padding: 0 10px; border-radius: 6px;
+      border: 1px solid var(--line-strong); background: var(--panel);
+      color: var(--fg-strong); font-size: 12px; font-weight: 500;
+      transition: background 0.12s, border-color 0.12s, color 0.12s;
+      white-space: nowrap;
+    }
+    .btn:hover:not(:disabled) { background: var(--hover); border-color: #94a3b8; color: var(--fg); }
+    .btn-primary { background: var(--indigo-600); border-color: var(--indigo-600); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--indigo-800); border-color: var(--indigo-800); color: #fff; }
+    .btn-xs { height: 24px; padding: 0 7px; font-size: 11px; border-radius: 5px; }
+    .btn-active { background: var(--indigo-50); border-color: var(--indigo-200); color: var(--indigo-800); font-weight: 600; }
+
+    .quick-bar { display: flex; flex-wrap: wrap; gap: 4px; }
+
+    .picker-scroll {
+      flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-gutter: stable;
+      border: 1px solid var(--line); border-radius: 8px; background: var(--panel);
+    }
+    .model-group-hdr {
+      position: sticky; top: 0; z-index: 2;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 6px 8px; background: var(--panel-subtle); border-bottom: 1px solid var(--line);
+      font-size: 11.5px; font-weight: 700; color: var(--fg-strong);
+      cursor: pointer; user-select: none;
+    }
+    .model-group-hdr:hover { background: var(--content); }
+    .model-name-trunc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); }
+
+    .eval-item {
+      display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: center;
+      padding: 7px 8px; border-bottom: 1px solid var(--line-soft);
+      cursor: pointer; transition: background 0.1s;
+    }
+    .eval-item:hover { background: var(--hover); }
+    .eval-item.selected { background: rgba(238, 242, 255, 0.72); }
+    .eval-item-main { min-width: 0; }
+    .eval-run-name {
+      font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; color: var(--fg);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .eval-meta {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 2px;
+      font-size: 10.5px; color: var(--fg-muted); font-family: var(--font-mono);
+    }
+    .eval-right { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+    .eval-score-mini { font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: var(--fg); }
+
+    .sidebar-footer {
+      border-top: 1px solid var(--line-soft); padding-top: 8px;
+      display: grid; gap: 6px;
+    }
+    .account-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 4px 6px; border-radius: 6px; background: var(--panel-subtle); border: 1px solid var(--line);
+      font-size: 11.5px;
+    }
+
+    .floating-open {
+      position: fixed; bottom: 14px; left: 14px; z-index: 40;
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 34px; padding: 0 11px; border-radius: 8px;
+      border: 1px solid var(--line-strong); background: rgba(255, 255, 255, 0.96);
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08); font-size: 12px; font-weight: 600;
+    }
+    .floating-open:hover { border-color: var(--indigo-200); background: var(--indigo-50); color: var(--indigo-800); }
+
+    /* Main Content */
+    .main { min-width: 0; padding: 16px 20px 28px; display: flex; flex-direction: column; gap: 14px; }
+
+    .topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+      padding: 10px 14px;
+    }
+    .topbar-left { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .page-title { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.015em; }
+    .topbar-right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    /* Pills & Status */
+    .pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 600;
+      border: 1px solid var(--line); background: var(--panel-subtle); color: var(--fg-strong);
+      font-family: var(--font-mono); white-space: nowrap;
+    }
+    .pill-indigo { background: var(--indigo-50); border-color: var(--indigo-200); color: var(--indigo-800); }
+    .pill-green { background: var(--emerald-50); border-color: var(--emerald-200); color: var(--emerald-800); }
+    .pill-amber { background: var(--amber-50); border-color: var(--amber-200); color: var(--amber-700); }
+    .pill-rose { background: var(--rose-50); border-color: var(--rose-200); color: var(--rose-800); }
+    .pill-blue { background: var(--blue-50); border-color: var(--blue-200); color: var(--blue-700); }
+
+    .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex: none; }
+    .dot-finished { background: #10b981; }
+    .dot-running { background: #f59e0b; animation: pulse 1.6s infinite; }
+    .dot-failed { background: #e11d48; }
+    .dot-partial { background: #6366f1; }
+    .dot-missing { background: #cbd5e1; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+    .notice {
+      padding: 9px 12px; border-radius: 8px; font-size: 12px;
+      border: 1px solid var(--amber-200); background: var(--amber-50); color: var(--amber-700);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .notice-danger { border-color: var(--rose-200); background: var(--rose-50); color: var(--rose-800); }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid; gap: 10px;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    }
+    .kpi-card {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+      padding: 10px 12px; display: flex; flex-direction: column; gap: 7px;
+      position: relative;
+    }
+    .kpi-card.is-baseline { border-color: var(--amber-200); box-shadow: inset 3px 0 0 #f59e0b; }
+    .kpi-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; }
+    .kpi-model { font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: var(--fg); word-break: break-all; }
+    .kpi-run { font-family: var(--font-mono); font-size: 10.5px; color: var(--fg-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .kpi-score-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .kpi-big { font-family: var(--font-mono); font-size: 21px; font-weight: 700; letter-spacing: -0.02em; }
+    .kpi-routes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; border-top: 1px solid var(--line-soft); padding-top: 6px; }
+    .kpi-route-box {
+      background: var(--panel-subtle); border: 1px solid var(--line-soft); border-radius: 6px;
+      padding: 4px 6px; text-decoration: none; display: block; transition: border-color 0.12s;
+    }
+    .kpi-route-box:hover { border-color: var(--indigo-200); background: var(--indigo-50); }
+    .kpi-route-lbl { font-size: 10px; color: var(--fg-muted); font-family: var(--font-mono); display: flex; justify-content: space-between; }
+    .kpi-route-val { font-size: 12px; font-weight: 700; font-family: var(--font-mono); color: var(--fg); margin-top: 1px; }
+
+    /* Toolbar */
+    .card {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+      overflow: hidden; display: flex; flex-direction: column;
+    }
+    .toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 10px 12px; border-bottom: 1px solid var(--line); background: var(--panel-subtle);
+    }
+    .toolbar-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .seg {
+      display: inline-flex; border: 1px solid var(--line-strong); border-radius: 6px; overflow: hidden;
+      background: var(--panel);
+    }
+    .seg button {
+      border: 0; background: transparent; padding: 4px 9px; font-size: 11.5px; font-weight: 600;
+      color: var(--fg-muted); border-right: 1px solid var(--line);
+    }
+    .seg button:last-child { border-right: 0; }
+    .seg button.active { background: var(--indigo-50); color: var(--indigo-800); }
+    .seg button:hover:not(.active) { background: var(--hover); color: var(--fg); }
+
+    .checkbox-lbl {
+      display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--fg-strong);
+      cursor: pointer; user-select: none; padding: 2px 4px;
+    }
+
+    /* Comparison Matrix Table */
+    .table-wrap { overflow: auto; max-height: calc(100vh - 210px); position: relative; }
+    table.matrix {
+      width: 100%; border-collapse: separate; border-spacing: 0;
+      font-size: 12px;
+    }
+    table.matrix th, table.matrix td {
+      border-bottom: 1px solid var(--line);
+      border-right: 1px solid var(--line-soft);
+      padding: 0;
+      vertical-align: middle;
+    }
+    table.matrix thead th {
+      position: sticky; top: 0; z-index: 10;
+      background: #f8fafc; border-bottom: 2px solid var(--line-strong);
+      padding: 8px 10px; text-align: right; font-weight: 600;
+    }
+    table.matrix thead th.col-task {
+      left: 0; z-index: 20; text-align: left; min-width: 280px; max-width: 360px;
+      border-right: 1px solid var(--line-strong);
+    }
+    table.matrix tbody td.col-task {
+      position: sticky; left: 0; z-index: 5; background: var(--panel);
+      border-right: 1px solid var(--line-strong);
+      padding: 6px 10px; text-align: left; min-width: 280px; max-width: 360px;
+    }
+    table.matrix tbody tr:hover td.col-task { background: #f8fafc; }
+
+    .col-hdr-box { min-width: 138px; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+    .col-hdr-top { display: flex; align-items: center; gap: 4px; max-width: 175px; }
+    .col-hdr-model { font-family: var(--font-mono); font-size: 11.5px; font-weight: 700; color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .col-hdr-sub { font-family: var(--font-mono); font-size: 10px; color: var(--fg-muted); max-width: 175px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .col-hdr-actions { display: flex; align-items: center; gap: 3px; margin-top: 2px; }
+    th.col-draggable { cursor: grab; user-select: none; transition: background 0.1s, box-shadow 0.1s; }
+    th.col-draggable:active { cursor: grabbing; }
+    th.col-draggable.dragging { opacity: 0.45; background: var(--indigo-50) !important; }
+    th.col-draggable.drop-before { box-shadow: inset 3px 0 0 var(--indigo-600); background: var(--indigo-50) !important; }
+    th.col-draggable.drop-after { box-shadow: inset -3px 0 0 var(--indigo-600); background: var(--indigo-50) !important; }
+
+    /* Column Manager Panel */
+    .col-mgr {
+      padding: 10px 12px; border-bottom: 1px solid var(--line);
+      background: #ffffff; display: grid; gap: 9px;
+    }
+    .col-mgr-head {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .col-mgr-chips {
+      display: flex; flex-wrap: wrap; gap: 6px; max-height: 150px; overflow-y: auto;
+      padding: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-subtle);
+    }
+    .col-chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 6px; border-radius: 6px; border: 1px solid var(--line-strong);
+      background: var(--panel); font-family: var(--font-mono); font-size: 11px;
+      cursor: grab; user-select: none; max-width: 260px;
+      transition: border-color 0.12s, background 0.12s, opacity 0.12s;
+    }
+    .col-chip:hover { border-color: var(--indigo-500); background: var(--indigo-50); }
+    .col-chip.dragging { opacity: 0.4; }
+    .col-chip.drop-before { box-shadow: inset 3px 0 0 var(--indigo-600); }
+    .col-chip.drop-after { box-shadow: inset -3px 0 0 var(--indigo-600); }
+    .col-chip.is-hidden { border-style: dashed; background: var(--panel-subtle); color: var(--fg-muted); cursor: pointer; }
+    .col-chip.is-hidden:hover { border-style: solid; border-color: var(--emerald-700); color: var(--emerald-800); background: var(--emerald-50); }
+    .col-chip-idx {
+      font-size: 10px; font-weight: 700; color: var(--indigo-800);
+      background: var(--indigo-50); border: 1px solid var(--indigo-200);
+      border-radius: 4px; padding: 0 4px; flex: none;
+    }
+    .col-chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .col-chip-btn {
+      border: 0; background: transparent; color: var(--fg-muted); padding: 0 2px;
+      font-size: 11px; line-height: 1; border-radius: 3px; flex: none;
+    }
+    .col-chip-btn:hover { background: var(--rose-100); color: var(--rose-800); }
+    .col-pos-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+      padding: 0 4px; border-radius: 4px;
+      background: var(--indigo-50); color: var(--indigo-800); border: 1px solid var(--indigo-200);
+      flex: none;
+    }
+    .mini-icon-btn {
+      border: 1px solid var(--line); background: var(--panel); color: var(--fg-muted);
+      border-radius: 4px; padding: 0 4px; height: 18px; font-size: 10px; line-height: 16px;
+    }
+    .mini-icon-btn:hover { border-color: var(--indigo-200); color: var(--indigo-800); background: var(--indigo-50); }
+    .mini-icon-btn.base-on { background: var(--amber-50); border-color: var(--amber-200); color: var(--amber-700); font-weight: 700; }
+
+    /* Row Levels */
+    tr.row-overall td { background: #eef2ff !important; border-bottom: 2px solid var(--indigo-200); }
+    tr.row-overall td.col-task { font-weight: 700; color: var(--indigo-800); }
+
+    tr.row-route td { background: #f1f5f9 !important; border-bottom: 1px solid var(--line-strong); }
+    tr.row-route td.col-task { font-weight: 700; color: var(--fg); cursor: pointer; user-select: none; }
+    tr.row-route td.col-task:hover { background: #e2e8f0 !important; }
+
+    tr.row-cat td { background: #fafbfd !important; border-bottom: 1px solid var(--line); }
+    tr.row-cat td.col-task { padding-left: 24px !important; font-weight: 600; color: var(--fg-strong); cursor: pointer; user-select: none; }
+    tr.row-cat td.col-task:hover { background: #f1f5f9 !important; }
+
+    tr.row-subcat td { background: #fcfdff !important; }
+    tr.row-subcat td.col-task { padding-left: 40px !important; font-weight: 600; font-size: 11.5px; color: var(--fg-muted); cursor: pointer; user-select: none; }
+
+    tr.row-task td.col-task { padding-left: 40px !important; }
+    tr.row-task.depth-2 td.col-task { padding-left: 26px !important; }
+    tr.row-task.depth-4 td.col-task { padding-left: 54px !important; }
+    tr.row-task:hover td:not(.col-task) { filter: brightness(0.975); }
+
+    .tree-cell { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .chev { display: inline-block; width: 14px; text-align: center; font-size: 11px; color: var(--fg-muted); transition: transform 0.12s; flex: none; }
+    .chev.open { transform: rotate(90deg); }
+    .task-id-text { font-family: var(--font-mono); font-size: 11.5px; color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .subcat-chip {
+      flex: none; font-size: 10px; padding: 0 5px; border-radius: 4px;
+      background: var(--content); color: var(--fg-muted); border: 1px solid var(--line);
+      white-space: nowrap;
+    }
+
+    /* Metric Cells */
+    .cell-inner {
+      display: flex; flex-direction: column; align-items: flex-end; justify-content: center;
+      padding: 5px 10px; min-height: 36px; text-decoration: none;
+      font-family: var(--font-mono); font-variant-numeric: tabular-nums;
+      transition: background 0.1s;
+    }
+    a.cell-inner:hover { outline: 1.5px solid var(--indigo-500); outline-offset: -1.5px; position: relative; z-index: 2; }
+    .cell-rate { font-size: 12px; font-weight: 600; color: var(--fg); display: inline-flex; align-items: center; gap: 4px; }
+    .cell-rate.is-best { font-weight: 800; color: var(--emerald-800); text-decoration: underline; text-decoration-color: rgba(6, 95, 70, 0.35); text-underline-offset: 2px; }
+    .cell-sub { font-size: 10.5px; color: var(--fg-muted); display: inline-flex; align-items: center; gap: 4px; }
+    .cell-err { color: var(--rose-700); font-weight: 600; }
+    .cell-dash { color: var(--fg-faint); font-weight: 500; }
+
+    .delta-pos { color: var(--emerald-700); font-size: 10px; font-weight: 700; }
+    .delta-neg { color: var(--rose-700); font-size: 10px; font-weight: 700; }
+    .delta-zero { color: var(--fg-faint); font-size: 10px; }
+
+    /* Soft heatmap tones for leaf task cells */
+    .hm-100 { background: #ecfdf5; }
+    .hm-high { background: #f0fdf4; }
+    .hm-mid { background: #fffbeb; }
+    .hm-low { background: #fff7ed; }
+    .hm-0 { background: #fff1f2; }
+    .hm-na { background: #ffffff; }
+
+    /* Sign-in screen (AvaVis style) */
+    .signin-wrap {
+      min-height: 100vh; display: grid; place-items: center; padding: 24px;
+      background: radial-gradient(circle at top left, #eef2ff 0%, #f8fafc 55%);
+    }
+    .signin-card {
+      width: 100%; max-width: 420px; background: var(--panel);
+      border: 1px solid var(--line); border-radius: 12px;
+      padding: 24px; box-shadow: 0 12px 30px -18px rgba(15, 23, 42, 0.25);
+      display: grid; gap: 14px;
+    }
+    .signin-title { margin: 0; font-size: 18px; font-weight: 700; }
+    .signin-desc { margin: 0; font-size: 12.5px; color: var(--fg-muted); }
+    .field { display: grid; gap: 5px; }
+    .field label { font-size: 11.5px; font-weight: 600; color: var(--fg-strong); }
+
+    .empty-state {
+      padding: 44px 20px; text-align: center; color: var(--fg-muted); font-size: 13px;
+    }
+    details.settings-box {
+      border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px;
+      background: var(--panel-subtle); font-size: 11.5px;
+    }
+    details.settings-box summary { cursor: pointer; font-weight: 600; color: var(--fg-strong); user-select: none; }
+    details.settings-box .inner { margin-top: 8px; display: grid; gap: 6px; }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const STORAGE_CREDS_KEY = "tb4vis.remembered_login.v1";
+      const STORAGE_AVAVIS_URL_KEY = "tb4vis.avavis_base_url.v1";
+      const STORAGE_SIDEBAR_KEY = "tb4vis.sidebar_open.v1";
+      const STORAGE_COLS_PREFIX = "tb4vis.columns.v1.";
+
+      const state = {
+        auth: null,
+        board: null,
+        loadingAuth: true,
+        loadingBoard: false,
+        refreshing: false,
+        error: null,
+        authError: null,
+        loginMode: "postgres", // "postgres" | "passcode"
+        autoRestoredTried: false,
+
+        sidebarOpen: localStorage.getItem(STORAGE_SIDEBAR_KEY) !== "0",
+        avavisBaseUrlOverride: localStorage.getItem(STORAGE_AVAVIS_URL_KEY) || "",
+        showKpiStrip: null, // null = auto (open if <= 6 cols, collapsed otherwise)
+        showColManager: false,
+        colMgrSearch: "",
+
+        // Sidebar picker filters
+        pickerQuery: "",
+        filterVersion: "", // "" means default (v3 if available) or all
+        filterOwner: "",
+        filterTemp: "",
+        filterStatus: "all", // all | finished | running | failed | complete
+        collapsedModels: new Set(),
+
+        // Selected columns (ordered array of evaluation IDs)
+        selectedIds: [],
+        selectionInitialized: false,
+        customColumnMode: false, // false = default ALL in chronological order
+        baselineId: "",
+        dragSourceId: null,
+
+        // Matrix controls
+        routeFilter: "all", // all | cpu | compose | gpu
+        categoryFilter: "",
+        taskQuery: "",
+        diffOnly: false,
+        groupBySubcategory: false,
+        cellDisplay: "both", // both | rate | count
+        collapsedRoutes: new Set(),
+        collapsedCategories: new Set(),
+        collapsedSubcategories: new Set(),
+
+        // Auto refresh
+        autoRefresh: true,
+        autoTimer: null,
+        countdownTimer: null,
+        lastClientSyncMs: 0,
+      };
+
+      // ---------- Utilities ----------
+      function esc(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function fmtPct(val, digits = 1) {
+        if (val === null || val === undefined || Number.isNaN(val)) return "—";
+        return `${(val * 100).toFixed(digits)}%`;
+      }
+
+      function fmtDelta(val, baseVal) {
+        if (val === null || val === undefined || baseVal === null || baseVal === undefined) return "";
+        const pp = Number(((val - baseVal) * 100).toFixed(1));
+        if (pp === 0) return `<span class="delta-zero">0.0</span>`;
+        if (pp > 0) return `<span class="delta-pos">+${pp.toFixed(1)}</span>`;
+        return `<span class="delta-neg">${pp.toFixed(1)}</span>`;
+      }
+
+      function heatClass(rate) {
+        if (rate === null || rate === undefined) return "hm-na";
+        if (rate >= 0.999) return "hm-100";
+        if (rate >= 0.65) return "hm-high";
+        if (rate >= 0.33) return "hm-mid";
+        if (rate > 0) return "hm-low";
+        return "hm-0";
+      }
+
+      function effectiveAvavisUrl() {
+        const raw = (state.avavisBaseUrlOverride || state.board?.avavis_base_url || state.auth?.avavisBaseUrl || "").trim();
+        return raw.replace(/\/+$/, "");
+      }
+
+      function activeDbId() {
+        const params = new URLSearchParams(location.search);
+        return params.get("db") || state.board?.database_id || state.auth?.databases?.selected?.id || state.auth?.databases?.defaultDatabaseId || "";
+      }
+
+      function avavisRunUrl(runId) {
+        const base = effectiveAvavisUrl();
+        if (!base || !runId) return "";
+        const db = activeDbId();
+        const qs = db ? `?db=${encodeURIComponent(db)}` : "";
+        return `${base}/benchmarks/${encodeURIComponent(runId)}${qs}`;
+      }
+
+      function avavisTaskUrl(runId, taskId) {
+        const base = effectiveAvavisUrl();
+        if (!base || !runId || !taskId) return "";
+        const qs = new URLSearchParams();
+        const db = activeDbId();
+        if (db) qs.set("db", db);
+        qs.set("instance", taskId);
+        return `${base}/benchmarks/${encodeURIComponent(runId)}?${qs.toString()}`;
+      }
+
+      function readUrlParams() {
+        const p = new URLSearchParams(location.search);
+        if (p.has("cols")) {
+          state.selectedIds = p.get("cols").split(",").map(s => s.trim()).filter(Boolean);
+          state.selectionInitialized = state.selectedIds.length > 0;
+          state.customColumnMode = state.selectedIds.length > 0;
+        }
+        if (p.has("base")) state.baselineId = p.get("base") || "";
+        if (p.has("route")) state.routeFilter = p.get("route") || "all";
+        if (p.has("cat")) state.categoryFilter = p.get("cat") || "";
+        if (p.has("ver")) state.filterVersion = p.get("ver") || "";
+        if (p.has("owner")) state.filterOwner = p.get("owner") || "";
+        if (p.has("temp")) state.filterTemp = p.get("temp") || "";
+        if (p.has("q")) state.taskQuery = p.get("q") || "";
+        if (p.get("diff") === "1") state.diffOnly = true;
+        if (p.get("sub") === "1") state.groupBySubcategory = true;
+      }
+
+      function saveColumnLayout() {
+        const db = activeDbId();
+        if (!db) return;
+        try {
+          if (!state.customColumnMode) {
+            localStorage.removeItem(STORAGE_COLS_PREFIX + db);
+          } else {
+            localStorage.setItem(STORAGE_COLS_PREFIX + db, JSON.stringify({
+              selectedIds: state.selectedIds,
+              baselineId: state.baselineId,
+            }));
+          }
+        } catch { /* ignore storage errors */ }
+      }
+
+      function loadSavedColumnLayout(db) {
+        if (!db) return null;
+        try {
+          const raw = localStorage.getItem(STORAGE_COLS_PREFIX + db);
+          return raw ? JSON.parse(raw) : null;
+        } catch { return null; }
+      }
+
+      function syncUrlParams() {
+        const p = new URLSearchParams();
+        const db = activeDbId();
+        if (db && db !== state.auth?.databases?.defaultDatabaseId) p.set("db", db);
+        if (state.customColumnMode && state.selectedIds.length) p.set("cols", state.selectedIds.join(","));
+        if (state.baselineId) p.set("base", state.baselineId);
+        if (state.routeFilter && state.routeFilter !== "all") p.set("route", state.routeFilter);
+        if (state.categoryFilter) p.set("cat", state.categoryFilter);
+        if (state.filterVersion) p.set("ver", state.filterVersion);
+        if (state.filterOwner) p.set("owner", state.filterOwner);
+        if (state.filterTemp) p.set("temp", state.filterTemp);
+        if (state.taskQuery.trim()) p.set("q", state.taskQuery.trim());
+        if (state.diffOnly) p.set("diff", "1");
+        if (state.groupBySubcategory) p.set("sub", "1");
+        const next = p.toString() ? `${location.pathname}?${p.toString()}` : location.pathname;
+        if (next !== `${location.pathname}${location.search}`) {
+          history.replaceState(null, "", next);
+        }
+        saveColumnLayout();
+      }
+
+      function sortEvaluationsChronological(list, desc = false) {
+        return [...list].sort((a, b) => {
+          if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+          const ta = a.created_at ? Date.parse(a.created_at) : Number.MAX_SAFE_INTEGER;
+          const tb = b.created_at ? Date.parse(b.created_at) : Number.MAX_SAFE_INTEGER;
+          if (ta !== tb) return desc ? (tb - ta) : (ta - tb);
+          return `${a.model}/${a.run}`.localeCompare(`${b.model}/${b.run}`);
+        });
+      }
+
+      function applyDefaultAllColumns() {
+        const matching = sortEvaluationsChronological(getFilteredPickerEvaluations(), false);
+        state.selectedIds = matching.map(e => e.id);
+        state.customColumnMode = false;
+        syncUrlParams();
+      }
+
+      function moveColumnToPosition(sourceId, targetId, placeAfter) {
+        if (!sourceId || !targetId || sourceId === targetId) return;
+        const fromIdx = state.selectedIds.indexOf(sourceId);
+        const targetIdx = state.selectedIds.indexOf(targetId);
+        if (fromIdx < 0 || targetIdx < 0) return;
+        const next = state.selectedIds.filter(id => id !== sourceId);
+        let insertIdx = next.indexOf(targetId);
+        if (placeAfter) insertIdx += 1;
+        next.splice(insertIdx, 0, sourceId);
+        state.selectedIds = next;
+        state.customColumnMode = true;
+        syncUrlParams();
+        render();
+      }
+
+      function saveRememberedCreds(creds) {
+        try {
+          if (!creds) localStorage.removeItem(STORAGE_CREDS_KEY);
+          else localStorage.setItem(STORAGE_CREDS_KEY, JSON.stringify(creds));
+        } catch { /* ignore storage errors */ }
+      }
+
+      function loadRememberedCreds() {
+        try {
+          const raw = localStorage.getItem(STORAGE_CREDS_KEY);
+          return raw ? JSON.parse(raw) : null;
+        } catch { return null; }
+      }
+
+      function fmtRelTime(isoStr) {
+        if (!isoStr) return "—";
+        const ts = Date.parse(isoStr);
+        if (Number.isNaN(ts)) return isoStr;
+        const diffSec = Math.max(0, Math.round((Date.now() - ts) / 1000));
+        if (diffSec < 60) return `${diffSec}s 前`;
+        if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m 前`;
+        if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h 前`;
+        return `${Math.floor(diffSec / 86400)}d 前`;
+      }
+
+      // ---------- API Calls ----------
+      async function apiFetch(path, options = {}) {
+        const res = await fetch(path, {
+          credentials: "same-origin",
+          cache: "no-store",
+          ...options,
+          headers: {
+            "Accept": "application/json",
+            ...(options.body ? { "Content-Type": "application/json" } : {}),
+            ...(options.headers || {}),
+          },
+        });
+        const data = await res.json().catch(() => ({}));
+        return { ok: res.ok, status: res.status, data };
+      }
+
+      async function loadAuthContext() {
+        state.loadingAuth = true;
+        render();
+        const db = new URLSearchParams(location.search).get("db");
+        const qs = db ? `?db=${encodeURIComponent(db)}` : "";
+        const res = await apiFetch(`./api/auth/context${qs}`);
+        state.loadingAuth = false;
+        if (!res.ok) {
+          state.error = "无法连接到 tb4vis 后端服务。";
+          render();
+          return;
+        }
+        state.auth = res.data;
+        if (!state.auth.session && state.auth.passcodeEnabled && state.auth.databases.options.length <= 1) {
+          state.loginMode = "passcode";
+        }
+
+        // Auto-restore remembered login across server restarts (mirrors AvaVis)
+        if (!state.auth.session && state.auth.credentialsAllowed && !state.autoRestoredTried) {
+          state.autoRestoredTried = true;
+          const remembered = loadRememberedCreds();
+          if (remembered && remembered.databaseId) {
+            const loginRes = await apiFetch("./api/auth/login", {
+              method: "POST",
+              body: JSON.stringify(remembered),
+            });
+            if (loginRes.ok && loginRes.data.ok) {
+              await loadAuthContext();
+              return;
+            } else if (loginRes.data?.rejected) {
+              saveRememberedCreds(null);
+            }
+          }
+        }
+
+        render();
+        if (state.auth.session) {
+          await loadBoard(false);
+          startTimers();
+        }
+      }
+
+      async function loadBoard(isManual = false, full = false) {
+        if (!state.auth?.session) return;
+        const db = activeDbId();
+        if (isManual) state.refreshing = true;
+        else if (!state.board) state.loadingBoard = true;
+        state.error = null;
+        render();
+
+        const qs = new URLSearchParams();
+        if (db) qs.set("db", db);
+        if (full) qs.set("full", "1");
+        const endpoint = isManual ? `./api/refresh?${qs}` : `./api/board?${qs}`;
+        const res = await apiFetch(endpoint, { method: isManual ? "POST" : "GET" });
+
+        state.loadingBoard = false;
+        state.refreshing = false;
+
+        if (res.status === 401) {
+          state.board = null;
+          state.auth.session = null;
+          stopTimers();
+          render();
+          return;
+        }
+        if (!res.ok) {
+          state.error = res.data?.error || "加载看板数据失败。";
+          render();
+          return;
+        }
+
+        state.board = res.data;
+        state.lastClientSyncMs = Date.now();
+
+        // Initialize default version filter and selected columns once
+        const validSet = new Set((state.board.evaluations || []).map(e => e.id));
+        if (!state.selectionInitialized) {
+          const defVer = state.board.defaults?.collection_version;
+          if (!state.filterVersion && defVer != null && (state.board.filters?.collection_versions || []).includes(defVer)) {
+            state.filterVersion = String(defVer);
+          }
+          if (!state.filterOwner && state.board.defaults?.owner) {
+            state.filterOwner = state.board.defaults.owner;
+          }
+          const saved = loadSavedColumnLayout(state.board.database_id);
+          if (saved && Array.isArray(saved.selectedIds) && saved.selectedIds.some(id => validSet.has(id))) {
+            state.selectedIds = saved.selectedIds.filter(id => validSet.has(id));
+            if (saved.baselineId && validSet.has(saved.baselineId)) state.baselineId = saved.baselineId;
+            state.customColumnMode = true;
+          } else {
+            // Default: ALL matching evaluations in chronological order (earliest -> latest)
+            const matching = sortEvaluationsChronological(getFilteredPickerEvaluations(), false);
+            state.selectedIds = matching.map(e => e.id);
+            state.customColumnMode = false;
+          }
+          state.selectionInitialized = true;
+          syncUrlParams();
+        } else if (!state.customColumnMode) {
+          // Auto-keep ALL matching evaluations in chronological order when new runs arrive
+          const matching = sortEvaluationsChronological(getFilteredPickerEvaluations(), false);
+          state.selectedIds = matching.map(e => e.id);
+          if (state.baselineId && !validSet.has(state.baselineId)) state.baselineId = "";
+        } else {
+          // Prune vanished evaluation IDs while preserving user's exact order
+          state.selectedIds = state.selectedIds.filter(id => validSet.has(id));
+          if (state.baselineId && !validSet.has(state.baselineId)) {
+            state.baselineId = "";
+          }
+        }
+
+        render();
+      }
+
+      function startTimers() {
+        stopTimers();
+        const intervalMs = Math.max(15000, (state.board?.next_refresh_sec || 45) * 1000);
+        state.autoTimer = setInterval(() => {
+          if (state.autoRefresh && !document.hidden && state.auth?.session) {
+            void loadBoard(false);
+          }
+        }, intervalMs);
+        state.countdownTimer = setInterval(() => {
+          const el = document.getElementById("sync-age-badge");
+          if (el && state.board) {
+            const age = Math.round((Date.now() - state.lastClientSyncMs) / 1000 + (state.board.cache_age_sec || 0));
+            el.textContent = `更新于 ${age}s 前 · ${state.board.query_duration_ms ?? 0}ms`;
+          }
+        }, 1000);
+      }
+
+      function stopTimers() {
+        if (state.autoTimer) { clearInterval(state.autoTimer); state.autoTimer = null; }
+        if (state.countdownTimer) { clearInterval(state.countdownTimer); state.countdownTimer = null; }
+      }
+
+      // ---------- Filtering & Aggregation Helpers ----------
+      function getFilteredPickerEvaluations() {
+        const evals = state.board?.evaluations || [];
+        const q = state.pickerQuery.trim().toLowerCase();
+        return evals.filter(e => {
+          if (state.filterVersion && String(e.collection_version ?? "") !== state.filterVersion) return false;
+          if (state.filterOwner && e.owner !== state.filterOwner) return false;
+          if (state.filterTemp && String(e.temperature ?? "") !== state.filterTemp) return false;
+          if (state.filterStatus === "finished" && e.status !== "finished") return false;
+          if (state.filterStatus === "running" && e.status !== "running") return false;
+          if (state.filterStatus === "failed" && e.status !== "failed") return false;
+          if (state.filterStatus === "complete" && e.route_count < 3) return false;
+          if (q) {
+            const runIds = Object.values(e.routes || {}).map(r => r.run_id || "").join(" ");
+            const hay = `${e.label} ${e.model} ${e.run} ${e.owner} ${e.temperature || ""} ${runIds}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+      }
+
+      function getSelectedEvaluations() {
+        const byId = new Map((state.board?.evaluations || []).map(e => [e.id, e]));
+        return state.selectedIds.map(id => byId.get(id)).filter(Boolean);
+      }
+
+      function aggregateTaskSet(evalItem, taskIds) {
+        let passed = 0, valid = 0, running = 0, errors = 0, covered = 0, rateSum = 0, rateCount = 0;
+        for (const tid of taskIds) {
+          const c = evalItem.cells?.[tid];
+          if (!c) continue;
+          passed += c.passed || 0;
+          valid += c.valid || 0;
+          running += c.running || 0;
+          errors += c.errors || 0;
+          if (c.pass_rate !== null && c.pass_rate !== undefined) {
+            covered++;
+            rateSum += c.pass_rate;
+            rateCount++;
+          }
+        }
+        return {
+          passed,
+          valid,
+          running,
+          errors,
+          covered,
+          total: taskIds.length,
+          pass_rate: rateCount > 0 ? rateSum / rateCount : null,
+        };
+      }
+
+      function bestRateIn(values) {
+        let best = -1;
+        for (const v of values) {
+          if (v !== null && v !== undefined && v > best) best = v;
+        }
+        return best >= 0 ? best : null;
+      }
+
+      function isNearBest(val, best) {
+        return val !== null && val !== undefined && best !== null && best > 0 && Math.abs(val - best) < 1e-6;
+      }
+
+      function taskMatchesFilters(taskObj, selectedEvals) {
+        if (state.categoryFilter && taskObj.category !== state.categoryFilter) return false;
+        const q = state.taskQuery.trim().toLowerCase();
+        if (q) {
+          const hay = `${taskObj.task_id} ${taskObj.category_label} ${taskObj.subcategory} ${(taskObj.tags || []).join(" ")}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        if (state.diffOnly && selectedEvals.length >= 2) {
+          const rates = selectedEvals
+            .map(e => e.cells?.[taskObj.task_id]?.pass_rate)
+            .filter(v => v !== null && v !== undefined);
+          if (rates.length < 2) return false;
+          const min = Math.min(...rates), max = Math.max(...rates);
+          if (Math.abs(max - min) < 1e-6) return false;
+        }
+        return true;
+      }
+
+      // ---------- CSV Export ----------
+      function exportCsv() {
+        const selected = getSelectedEvaluations();
+        if (!state.board || !selected.length) return;
+        const cols = ["Route", "Category", "Subcategory", "Task ID"];
+        for (const e of selected) {
+          cols.push(`${e.model} [${e.run}] PassRate`, `${e.model} [${e.run}] Passed/Valid`);
+        }
+        const rows = [cols];
+        const tasksMap = state.board.tasks || {};
+        for (const rt of state.board.routes || []) {
+          if (state.routeFilter !== "all" && rt.key !== state.routeFilter) continue;
+          for (const tid of rt.task_ids) {
+            const t = tasksMap[tid];
+            if (!t || !taskMatchesFilters(t, selected)) continue;
+            const row = [rt.label, t.category_label, t.subcategory || "", tid];
+            for (const e of selected) {
+              const c = e.cells?.[tid];
+              row.push(
+                c && c.pass_rate !== null ? `${(c.pass_rate * 100).toFixed(1)}%` : "",
+                c ? `${c.passed}/${c.valid}` : ""
+              );
+            }
+            rows.push(row);
+          }
+        }
+        const csv = rows.map(r => r.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(",")).join("\n");
+        const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `tb41-comparison-${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+
+      // ---------- Rendering ----------
+      function renderCellValue(metric, best, baseRate, href, tooltip) {
+        const rate = metric?.pass_rate ?? null;
+        const isBest = isNearBest(rate, best);
+        const deltaHtml = state.baselineId ? fmtDelta(rate, baseRate) : "";
+
+        let primaryHtml = `<span class="cell-dash">—</span>`;
+        let subHtml = "";
+
+        if (metric && (metric.valid > 0 || metric.errors > 0 || rate !== null)) {
+          const pctText = fmtPct(rate);
+          const countText = `${metric.passed}/${metric.valid}`;
+          const errHtml = metric.errors > 0 ? `<span class="cell-err">+${metric.errors}err</span>` : "";
+          const runHtml = metric.running > 0 ? `<span style="color:var(--amber-700);">·${metric.running}run</span>` : "";
+
+          if (state.cellDisplay === "rate") {
+            primaryHtml = `<span class="cell-rate ${isBest ? "is-best" : ""}">${pctText}</span>`;
+            subHtml = deltaHtml || errHtml || runHtml ? `<span class="cell-sub">${deltaHtml}${errHtml}${runHtml}</span>` : "";
+          } else if (state.cellDisplay === "count") {
+            primaryHtml = `<span class="cell-rate ${isBest ? "is-best" : ""}">${countText}</span>`;
+            subHtml = `<span class="cell-sub">${pctText}${errHtml ? " " + errHtml : ""}${runHtml}</span>`;
+          } else {
+            primaryHtml = `<span class="cell-rate ${isBest ? "is-best" : ""}">${pctText}${deltaHtml ? " " + deltaHtml : ""}</span>`;
+            subHtml = `<span class="cell-sub">${countText}${metric.total ? ` (${metric.covered}/${metric.total})` : ""}${errHtml ? " · " + errHtml : ""}${runHtml}</span>`;
+          }
+        } else if (metric && metric.running > 0) {
+          primaryHtml = `<span class="cell-sub" style="color:var(--amber-700);font-weight:600;"><span class="dot dot-running"></span>运行中</span>`;
+          subHtml = `<span class="cell-sub">${metric.running} trial</span>`;
+        }
+
+        const inner = `${primaryHtml}${subHtml}`;
+        if (href) {
+          return `<a class="cell-inner" href="${esc(href)}" target="_blank" rel="noopener" title="${esc(tooltip)}">${inner}</a>`;
+        }
+        return `<div class="cell-inner" title="${esc(tooltip)}">${inner}</div>`;
+      }
+
+      function renderSignIn() {
+        const auth = state.auth;
+        const dbOpts = auth.databases?.options || [];
+        const selectedDb = activeDbId() || auth.databases?.defaultDatabaseId || (dbOpts[0]?.id || "");
+        const remembered = loadRememberedCreds();
+
+        return `
+          <div class="signin-wrap">
+            <form id="signin-form" class="signin-card">
+              <div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+                  <span class="pill pill-indigo">Terminal-Bench 4.1</span>
+                  ${auth.mockMode ? `<span class="pill pill-amber">MOCK DEMO</span>` : ""}
+                </div>
+                <h1 class="signin-title">登录 TB 4.1 测评监控看板</h1>
+                <p class="signin-desc">使用与 AvaVisualizer 相同的 PostgreSQL 账号登录；同域部署下自动与 AvaVis 共享登录会话。</p>
+              </div>
+
+              ${!auth.credentialsAllowed ? `
+                <div class="notice notice-danger">
+                  当前通过非加密公网 HTTP 访问，服务端已拒绝提交凭据。请配置 HTTPS 反代，或通过 SSH 端口转发访问 <code>http://127.0.0.1</code>（开发测试可设置 <code>TB4VIS_ALLOW_INSECURE_HTTP=1</code>）。
+                </div>
+              ` : auth.insecureTransport ? `
+                <div class="notice">
+                  当前为 HTTP 开发连接（仅限本机或受信任内网测试，上公网请接入 HTTPS）。
+                </div>
+              ` : ""}
+
+              ${auth.passcodeEnabled ? `
+                <div class="seg" style="width:100%;">
+                  <button type="button" data-login-mode="postgres" style="flex:1;" class="${state.loginMode === "postgres" ? "active" : ""}">AvaVis PG 账号</button>
+                  <button type="button" data-login-mode="passcode" style="flex:1;" class="${state.loginMode === "passcode" ? "active" : ""}">访问口令</button>
+                </div>
+              ` : ""}
+
+              <div class="field">
+                <label for="login-db">目标数据库</label>
+                <select id="login-db" name="databaseId" class="select" ${!auth.credentialsAllowed ? "disabled" : ""}>
+                  ${dbOpts.map(opt => `<option value="${esc(opt.id)}" ${opt.id === selectedDb ? "selected" : ""}>${esc(opt.label)} (${esc(opt.source)})</option>`).join("")}
+                </select>
+              </div>
+
+              ${state.loginMode === "passcode" && auth.passcodeEnabled ? `
+                <div class="field">
+                  <label for="login-passcode">访问口令</label>
+                  <input id="login-passcode" name="passcode" type="password" class="input" autocomplete="current-password" placeholder="输入看板访问口令" required ${!auth.credentialsAllowed ? "disabled" : ""} />
+                </div>
+              ` : `
+                <div class="field">
+                  <label for="login-user">PostgreSQL 用户名</label>
+                  <input id="login-user" name="username" type="text" class="input" autocomplete="username" value="${esc(remembered?.username || (auth.mockMode ? "demo" : ""))}" placeholder="例如 zhouruisheng" required ${!auth.credentialsAllowed ? "disabled" : ""} />
+                </div>
+                <div class="field">
+                  <label for="login-pass">PostgreSQL 密码</label>
+                  <input id="login-pass" name="password" type="password" class="input" autocomplete="current-password" value="${auth.mockMode ? "demo" : ""}" placeholder="输入数据库密码" required ${!auth.credentialsAllowed ? "disabled" : ""} />
+                </div>
+              `}
+
+              <label class="checkbox-lbl">
+                <input id="login-remember" type="checkbox" checked />
+                <span>在当前浏览器记住凭据（服务重启后自动恢复会话）</span>
+              </label>
+
+              ${state.authError ? `<div class="notice notice-danger">${esc(state.authError)}</div>` : ""}
+
+              <button type="submit" class="btn btn-primary" style="height:34px;" ${!auth.credentialsAllowed ? "disabled" : ""}>
+                登录看板
+              </button>
+            </form>
+          </div>
+        `;
+      }
+
+      function renderSidebar(pickerEvals) {
+        const auth = state.auth;
+        const board = state.board;
+        const dbOpts = auth.databases?.options || [];
+        const curDb = activeDbId();
+        const selectedSet = new Set(state.selectedIds);
+
+        // Group picker items by model
+        const byModel = new Map();
+        for (const e of pickerEvals) {
+          const key = e.model || "(unknown)";
+          if (!byModel.has(key)) byModel.set(key, []);
+          byModel.get(key).push(e);
+        }
+
+        const versions = board?.filters?.collection_versions || [];
+        const owners = board?.filters?.owners || [];
+        const temps = board?.filters?.temperatures || [];
+
+        return `
+          <aside class="sidebar">
+            <div class="brand">
+              <div>
+                <div class="brand-title">TB 4.1 Monitor</div>
+                <div class="brand-sub">${esc(board?.taxonomy_meta?.ref || "v4.1.0")} · ${board?.taxonomy_meta?.total_tasks ?? 66} tasks</div>
+              </div>
+              <button type="button" class="btn btn-xs" id="btn-close-sidebar" title="收起侧边栏">←</button>
+            </div>
+
+            ${dbOpts.length > 1 ? `
+              <div class="sidebar-section">
+                <div class="section-label"><span>Database</span></div>
+                <select id="db-switcher" class="select mono">
+                  ${dbOpts.map(o => `<option value="${esc(o.id)}" ${o.id === curDb ? "selected" : ""}>${esc(o.label)}</option>`).join("")}
+                </select>
+              </div>
+            ` : ""}
+
+            <div class="sidebar-section">
+              <div class="section-label">
+                <span>筛选测评列</span>
+                <span>${pickerEvals.length} 组</span>
+              </div>
+              <input id="picker-search" class="input" type="search" placeholder="搜索 model / run / run_id..." value="${esc(state.pickerQuery)}" />
+              <div class="picker-filters">
+                <select id="filter-version" class="select mono" title="collection_version">
+                  <option value="">全部版本</option>
+                  ${versions.map(v => `<option value="${esc(v)}" ${String(v) === state.filterVersion ? "selected" : ""}>v${esc(v)}</option>`).join("")}
+                </select>
+                <select id="filter-temp" class="select mono" title="sampling_params.temperature">
+                  <option value="">全部温度</option>
+                  ${temps.map(t => `<option value="${esc(t)}" ${String(t) === state.filterTemp ? "selected" : ""}>T=${esc(t)}</option>`).join("")}
+                </select>
+                <select id="filter-owner" class="select mono" title="owner">
+                  <option value="">全部账号</option>
+                  ${owners.map(o => `<option value="${esc(o)}" ${o === state.filterOwner ? "selected" : ""}>${esc(o)}</option>`).join("")}
+                </select>
+                <select id="filter-status" class="select" title="运行状态">
+                  <option value="all" ${state.filterStatus === "all" ? "selected" : ""}>全部状态</option>
+                  <option value="finished" ${state.filterStatus === "finished" ? "selected" : ""}>已完成</option>
+                  <option value="running" ${state.filterStatus === "running" ? "selected" : ""}>运行中</option>
+                  <option value="failed" ${state.filterStatus === "failed" ? "selected" : ""}>含失败</option>
+                  <option value="complete" ${state.filterStatus === "complete" ? "selected" : ""}>三路齐全</option>
+                </select>
+              </div>
+              <div class="quick-bar">
+                <button type="button" class="btn btn-xs ${!state.customColumnMode ? "btn-active" : ""}" id="btn-pick-all" title="显示全部匹配列并按时间先后顺序排列">全部(先→后)</button>
+                <button type="button" class="btn btn-xs" id="btn-pick-latest">每模型最新</button>
+                <button type="button" class="btn btn-xs" id="btn-pick-clear">清空</button>
+              </div>
+            </div>
+
+            <div class="picker-scroll">
+              ${byModel.size === 0 ? `<div class="empty-state" style="padding:20px;">无匹配测评记录</div>` : Array.from(byModel.entries()).map(([model, items]) => {
+                const collapsed = state.collapsedModels.has(model);
+                const selCnt = items.filter(i => selectedSet.has(i.id)).length;
+                return `
+                  <div>
+                    <div class="model-group-hdr" data-toggle-model="${esc(model)}">
+                      <span class="model-name-trunc" title="${esc(model)}">${collapsed ? "▸" : "▾"} ${esc(model)}</span>
+                      <span class="pill ${selCnt ? "pill-indigo" : ""}" style="font-size:10px;padding:0 5px;">${selCnt}/${items.length}</span>
+                    </div>
+                    ${collapsed ? "" : items.map(e => {
+                      const posIdx = state.selectedIds.indexOf(e.id);
+                      const isSel = posIdx >= 0;
+                      const isBase = state.baselineId === e.id;
+                      const score = e.overall?.weighted_score ?? e.overall?.macro_score;
+                      const rc = e.routes || {};
+                      const rText = [
+                        rc.cpu?.present ? `C${rc.cpu.covered_tasks}` : "C—",
+                        rc.compose?.present ? `M${rc.compose.covered_tasks}` : "M—",
+                        rc.gpu?.present ? `G${rc.gpu.covered_tasks}` : "G—",
+                      ].join("·");
+                      return `
+                        <div class="eval-item ${isSel ? "selected" : ""}" data-toggle-eval="${esc(e.id)}">
+                          <div class="eval-item-main">
+                            <div class="eval-run-name" title="${esc(e.run)}">
+                              ${isSel ? `<span class="col-pos-badge">#${posIdx + 1}</span> ` : ""}<span class="dot dot-${esc(e.status)}"></span>
+                              ${e.pinned ? "★ " : ""}${esc(e.run || e.label)}
+                            </div>
+                            <div class="eval-meta">
+                              ${e.model_step != null ? `<span>step ${e.model_step}</span>` : ""}
+                              ${e.temperature != null ? `<span>T=${esc(e.temperature)}</span>` : ""}
+                              ${e.owner ? `<span>@${esc(e.owner)}</span>` : ""}
+                              ${e.collection_version != null ? `<span>v${e.collection_version}</span>` : ""}
+                              <span>${rText}</span>
+                            </div>
+                          </div>
+                          <div class="eval-right">
+                            <span class="eval-score-mini">${fmtPct(score)}</span>
+                            <button type="button" class="mini-icon-btn ${isBase ? "base-on" : ""}" data-set-base="${esc(e.id)}" title="设为对比基准 (Baseline)">
+                              ${isBase ? "Base ✓" : "Base"}
+                            </button>
+                          </div>
+                        </div>
+                      `;
+                    }).join("")}
+                  </div>
+                `;
+              }).join("")}
+            </div>
+
+            <div class="sidebar-footer">
+              <details class="settings-box">
+                <summary>AvaVisualizer 跳转设置</summary>
+                <div class="inner">
+                  <input id="avavis-url-input" class="input mono" type="url" value="${esc(effectiveAvavisUrl())}" placeholder="http://127.0.0.1:3000" />
+                  <div style="font-size:10.5px;color:var(--fg-muted);">点击任意分数单元格将直接跳转该 AvaVis 页面的单题 Trace。</div>
+                </div>
+              </details>
+              <div class="account-row">
+                <span class="mono" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${esc(auth.session.username)}">
+                  ${esc(auth.session.username)} · ${esc(curDb)}
+                </span>
+                <button type="button" class="btn btn-xs" id="btn-logout">退出</button>
+              </div>
+            </div>
+          </aside>
+        `;
+      }
+
+      function renderKpiStrip(selectedEvals) {
+        if (!selectedEvals.length) return "";
+        const baseEval = selectedEvals.find(e => e.id === state.baselineId) || null;
+        const baseOverall = baseEval ? (baseEval.overall?.weighted_score ?? baseEval.overall?.macro_score) : null;
+
+        return `
+          <div class="kpi-grid">
+            ${selectedEvals.map(e => {
+              const ov = e.overall || {};
+              const score = ov.weighted_score ?? ov.macro_score;
+              const isBase = e.id === state.baselineId;
+              const delta = state.baselineId && !isBase ? fmtDelta(score, baseOverall) : "";
+              return `
+                <div class="kpi-card ${isBase ? "is-baseline" : ""}">
+                  <div class="kpi-head">
+                    <div style="min-width:0;">
+                      <div class="kpi-model" title="${esc(e.model)}">${esc(e.model)}</div>
+                      <div class="kpi-run" title="${esc(e.run)}">
+                        ${esc(e.run)}${e.model_step != null ? ` · step ${e.model_step}` : ""}${e.temperature != null ? ` · T=${esc(e.temperature)}` : ""}
+                      </div>
+                    </div>
+                    <span class="pill ${e.status === "finished" ? "pill-green" : e.status === "running" ? "pill-amber" : e.status === "failed" ? "pill-rose" : "pill-indigo"}">
+                      <span class="dot dot-${esc(e.status)}"></span>${esc(e.status)}
+                    </span>
+                  </div>
+                  <div class="kpi-score-row">
+                    <div>
+                      <span class="kpi-big">${fmtPct(score)}</span>
+                      ${delta ? `<span style="margin-left:4px;">${delta}pp</span>` : ""}
+                    </div>
+                    <div class="mono" style="font-size:11px;color:var(--fg-muted);text-align:right;">
+                      <div>${ov.passed}/${ov.valid} pass${ov.errors ? ` · <span class="cell-err">${ov.errors}err</span>` : ""}</div>
+                      <div>${ov.covered_tasks}/${ov.total_tasks} tasks</div>
+                    </div>
+                  </div>
+                  <div class="kpi-routes">
+                    ${["cpu", "compose", "gpu"].map(rk => {
+                      const r = e.routes?.[rk];
+                      const lbl = rk === "cpu" ? "CPU" : rk === "compose" ? "CMP" : "GPU";
+                      const href = r?.run_id ? avavisRunUrl(r.run_id) : "";
+                      const tag = href ? "a" : "div";
+                      const attrs = href ? `href="${esc(href)}" target="_blank" rel="noopener" title="跳转 AvaVis run #${esc(r.run_id)}"` : "";
+                      return `
+                        <${tag} class="kpi-route-box" ${attrs}>
+                          <div class="kpi-route-lbl">
+                            <span>${lbl}</span>
+                            <span class="dot dot-${esc(r?.status || "missing")}"></span>
+                          </div>
+                          <div class="kpi-route-val">${r?.present ? fmtPct(r.score) : "—"}</div>
+                          <div class="mono" style="font-size:9.5px;color:var(--fg-muted);">${r?.present ? `${r.passed}/${r.valid}` : "—"}</div>
+                        </${tag}>
+                      `;
+                    }).join("")}
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        `;
+      }
+
+      function renderColumnManager(selectedEvals) {
+        const allPicker = getFilteredPickerEvaluations();
+        const selectedSet = new Set(state.selectedIds);
+        const q = state.colMgrSearch.trim().toLowerCase();
+        const hiddenEvals = allPicker.filter(e => {
+          if (selectedSet.has(e.id)) return false;
+          if (!q) return true;
+          return `${e.model} ${e.run} ${e.owner} ${e.temperature || ""}`.toLowerCase().includes(q);
+        });
+
+        return `
+          <div class="col-mgr">
+            <div class="col-mgr-head">
+              <div class="toolbar-group">
+                <strong style="font-size:12px;">列显示与顺序管理</strong>
+                <span class="mono" style="font-size:11px;color:var(--fg-muted);">拖拽下方标签或直接拖拽表头即可调整列位置</span>
+              </div>
+              <div class="toolbar-group">
+                <button type="button" class="btn btn-xs" id="btn-sort-asc" title="按创建时间从早到晚排列">时间 先→后</button>
+                <button type="button" class="btn btn-xs" id="btn-sort-desc" title="按创建时间从晚到早排列">时间 新→旧</button>
+                <button type="button" class="btn btn-xs" id="btn-sort-score" title="按当前总分从高到低排列">得分 高→低</button>
+                <button type="button" class="btn btn-xs" id="btn-sort-name" title="按模型名字母排序">模型名 A→Z</button>
+                <button type="button" class="btn btn-xs btn-active" id="btn-reset-cols" title="恢复显示全部列并按先后顺序排列">恢复默认 (全部·先→后)</button>
+              </div>
+            </div>
+
+            <div class="col-mgr-chips" id="active-col-chips">
+              ${selectedEvals.length === 0
+                ? `<span style="color:var(--fg-muted);font-size:11.5px;padding:4px;">当前未选择任何对比列，请从下方或左侧栏添加。</span>`
+                : selectedEvals.map((e, idx) => `
+                  <div class="col-chip" draggable="true" data-drag-col="${esc(e.id)}" title="${esc(e.model)} · ${esc(e.run)} (${e.created_at ? e.created_at.slice(0, 19).replace("T", " ") : ""})\n拖拽调整顺序">
+                    <span class="col-chip-idx">#${idx + 1}</span>
+                    <span class="dot dot-${esc(e.status)}"></span>
+                    <span class="col-chip-name">${esc(e.model)}${e.temperature != null ? ` (T=${esc(e.temperature)})` : ""}</span>
+                    ${idx > 0 ? `<button type="button" class="col-chip-btn" data-move-first="${esc(e.id)}" title="置最左">⇤</button>` : ""}
+                    <button type="button" class="col-chip-btn" data-remove-col="${esc(e.id)}" title="隐藏此列">×</button>
+                  </div>
+                `).join("")}
+            </div>
+
+            ${hiddenEvals.length > 0 || state.colMgrSearch ? `
+              <div style="display:grid;gap:6px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                  <span style="font-size:11.5px;color:var(--fg-muted);">已隐藏的列 (${hiddenEvals.length}) — 点击立即加入右侧表格：</span>
+                  <input id="col-mgr-search" class="input" style="width:200px;height:26px;" type="search" placeholder="筛选待添加列..." value="${esc(state.colMgrSearch)}" />
+                </div>
+                <div class="col-mgr-chips" style="max-height:110px;">
+                  ${hiddenEvals.length === 0
+                    ? `<span style="color:var(--fg-muted);font-size:11px;padding:3px;">无匹配隐藏列</span>`
+                    : hiddenEvals.map(e => `
+                      <button type="button" class="col-chip is-hidden" data-add-col="${esc(e.id)}" title="点击添加 ${esc(e.model)} (${esc(e.run)}) 到表格最右侧">
+                        <span>+</span>
+                        <span class="dot dot-${esc(e.status)}"></span>
+                        <span class="col-chip-name">${esc(e.model)}${e.temperature != null ? ` (T=${esc(e.temperature)})` : ""}${e.owner ? ` @${esc(e.owner)}` : ""}</span>
+                      </button>
+                    `).join("")}
+                </div>
+              </div>
+            ` : ""}
+          </div>
+        `;
+      }
+
+      function renderMatrix(selectedEvals) {
+        const board = state.board;
+        const totalAvailable = getFilteredPickerEvaluations().length;
+        if (!selectedEvals.length) {
+          return `
+            <div class="card">
+              <div class="toolbar">
+                <div class="toolbar-group">
+                  <button type="button" class="btn btn-xs btn-active" id="btn-toggle-col-mgr">列控制 (0/${totalAvailable})</button>
+                  <button type="button" class="btn btn-xs" id="btn-reset-cols">恢复默认 (全部·先→后)</button>
+                </div>
+              </div>
+              ${state.showColManager ? renderColumnManager(selectedEvals) : ""}
+              <div class="empty-state">当前未显示任何对比列，请点击「恢复默认 (全部·先→后)」或从左侧栏勾选。</div>
+            </div>
+          `;
+        }
+
+        const tasksMap = board.tasks || {};
+        const baseEval = selectedEvals.find(e => e.id === state.baselineId) || null;
+        const visibleRoutes = (board.routes || []).filter(rt => state.routeFilter === "all" || rt.key === state.routeFilter);
+
+        // Compute overall filtered tasks across visible routes
+        const allVisibleTaskIds = [];
+        for (const rt of visibleRoutes) {
+          for (const tid of rt.task_ids) {
+            const t = tasksMap[tid];
+            if (t && taskMatchesFilters(t, selectedEvals)) allVisibleTaskIds.push(tid);
+          }
+        }
+
+        // Collect all official categories present for dropdown
+        const catOptions = [];
+        const seenCats = new Set();
+        for (const rt of board.routes || []) {
+          for (const c of rt.categories || []) {
+            if (!seenCats.has(c.slug)) {
+              seenCats.add(c.slug);
+              catOptions.push({ slug: c.slug, label: c.label });
+            }
+          }
+        }
+
+        // Overall Row values
+        const isUnfilteredAll = state.routeFilter === "all" && !state.categoryFilter && !state.taskQuery.trim() && !state.diffOnly;
+        const overallMetrics = selectedEvals.map(e => {
+          if (isUnfilteredAll) {
+            return {
+              pass_rate: e.overall?.weighted_score ?? e.overall?.macro_score,
+              passed: e.overall?.passed ?? 0,
+              valid: e.overall?.valid ?? 0,
+              errors: e.overall?.errors ?? 0,
+              covered: e.overall?.covered_tasks ?? 0,
+              total: e.overall?.total_tasks ?? 66,
+            };
+          }
+          return aggregateTaskSet(e, allVisibleTaskIds);
+        });
+        const overallBest = bestRateIn(overallMetrics.map(m => m.pass_rate));
+        const overallBaseRate = baseEval ? overallMetrics[selectedEvals.indexOf(baseEval)]?.pass_rate : null;
+
+        let tbodyHtml = `
+          <tr class="row-overall">
+            <td class="col-task">
+              <div class="tree-cell">
+                <span>${isUnfilteredAll ? "总计 Overall (Weighted)" : "当前筛选汇总"}</span>
+                <span class="pill pill-indigo">${allVisibleTaskIds.length} 题</span>
+              </div>
+            </td>
+            ${selectedEvals.map((e, i) => `
+              <td>${renderCellValue(
+                overallMetrics[i],
+                overallBest,
+                e.id === state.baselineId ? null : overallBaseRate,
+                "",
+                `${e.model} / ${e.run}\n加权总分: ${fmtPct(e.overall?.weighted_score)}\n题目等权均值: ${fmtPct(e.overall?.macro_score)}\n总通过: ${overallMetrics[i].passed}/${overallMetrics[i].valid} (err: ${overallMetrics[i].errors})`
+              )}</td>
+            `).join("")}
+          </tr>
+        `;
+
+        for (const rt of visibleRoutes) {
+          const rtTaskIds = rt.task_ids.filter(tid => tasksMap[tid] && taskMatchesFilters(tasksMap[tid], selectedEvals));
+          if (rtTaskIds.length === 0 && (state.taskQuery.trim() || state.categoryFilter || state.diffOnly)) continue;
+
+          const rtCollapsed = state.collapsedRoutes.has(rt.key);
+          const rtMetrics = selectedEvals.map(e => aggregateTaskSet(e, rtTaskIds));
+          const rtBest = bestRateIn(rtMetrics.map(m => m.pass_rate));
+          const rtBaseRate = baseEval ? rtMetrics[selectedEvals.indexOf(baseEval)]?.pass_rate : null;
+
+          tbodyHtml += `
+            <tr class="row-route">
+              <td class="col-task" data-toggle-route="${esc(rt.key)}" title="collection: ${esc(rt.collection)}">
+                <div class="tree-cell">
+                  <span class="chev ${rtCollapsed ? "" : "open"}">▸</span>
+                  <span>${esc(rt.label)}</span>
+                  <span class="pill">${rtTaskIds.length}/${rt.expected_size} 题</span>
+                  <span class="mono" style="font-size:10px;color:var(--fg-faint);margin-left:auto;">${esc(rt.collection)}</span>
+                </div>
+              </td>
+              ${selectedEvals.map((e, i) => {
+                const rInfo = e.routes?.[rt.key];
+                const href = rInfo?.run_id ? avavisRunUrl(rInfo.run_id) : "";
+                const tip = rInfo?.present
+                  ? `${e.model} · ${rt.label}\nrun_id: #${rInfo.run_id} (${rInfo.status})\n通过率: ${fmtPct(rtMetrics[i].pass_rate)} · 通过: ${rtMetrics[i].passed}/${rtMetrics[i].valid}\n点击跳转 AvaVisualizer 查看该 Run`
+                  : `${e.model} 暂无 ${rt.label} (${rt.collection}) 测评记录`;
+                return `<td>${renderCellValue(rtMetrics[i], rtBest, e.id === state.baselineId ? null : rtBaseRate, href, tip)}</td>`;
+              }).join("")}
+            </tr>
+          `;
+
+          if (rtCollapsed) continue;
+
+          // GPU (3 tasks): list directly under GPU without empty category layer; CPU (52) & Compose (11): subdivide by official category!
+          if (!rt.subcategorized) {
+            for (const tid of rtTaskIds) {
+              const t = tasksMap[tid];
+              tbodyHtml += renderTaskRow(t, selectedEvals, baseEval, 2);
+            }
+            continue;
+          }
+
+          for (const cat of rt.categories || []) {
+            const catTaskIds = cat.task_ids.filter(tid => tasksMap[tid] && taskMatchesFilters(tasksMap[tid], selectedEvals));
+            if (catTaskIds.length === 0) continue;
+
+            const catKey = `${rt.key}:${cat.slug}`;
+            const catCollapsed = state.collapsedCategories.has(catKey);
+            const catMetrics = selectedEvals.map(e => aggregateTaskSet(e, catTaskIds));
+            const catBest = bestRateIn(catMetrics.map(m => m.pass_rate));
+            const catBaseRate = baseEval ? catMetrics[selectedEvals.indexOf(baseEval)]?.pass_rate : null;
+
+            tbodyHtml += `
+              <tr class="row-cat">
+                <td class="col-task" data-toggle-cat="${esc(catKey)}" title="${esc(cat.description || cat.label)}">
+                  <div class="tree-cell">
+                    <span class="chev ${catCollapsed ? "" : "open"}">▸</span>
+                    <span>${esc(cat.label)}</span>
+                    <span class="pill" style="font-size:10px;padding:0 5px;">${catTaskIds.length}</span>
+                  </div>
+                </td>
+                ${selectedEvals.map((e, i) => `
+                  <td>${renderCellValue(
+                    catMetrics[i],
+                    catBest,
+                    e.id === state.baselineId ? null : catBaseRate,
+                    "",
+                    `${e.model} · ${rt.label} / ${cat.label}\n通过率: ${fmtPct(catMetrics[i].pass_rate)} · 通过: ${catMetrics[i].passed}/${catMetrics[i].valid}`
+                  )}</td>
+                `).join("")}
+              </tr>
+            `;
+
+            if (catCollapsed) continue;
+
+            if (state.groupBySubcategory) {
+              const bySub = new Map();
+              for (const tid of catTaskIds) {
+                const sub = tasksMap[tid].subcategory || "General";
+                if (!bySub.has(sub)) bySub.set(sub, []);
+                bySub.get(sub).push(tid);
+              }
+              for (const [subName, subTaskIds] of bySub.entries()) {
+                const subKey = `${catKey}:${subName}`;
+                const subCollapsed = state.collapsedSubcategories.has(subKey);
+                const subMetrics = selectedEvals.map(e => aggregateTaskSet(e, subTaskIds));
+                const subBest = bestRateIn(subMetrics.map(m => m.pass_rate));
+                const subBaseRate = baseEval ? subMetrics[selectedEvals.indexOf(baseEval)]?.pass_rate : null;
+
+                tbodyHtml += `
+                  <tr class="row-subcat">
+                    <td class="col-task" data-toggle-subcat="${esc(subKey)}">
+                      <div class="tree-cell">
+                        <span class="chev ${subCollapsed ? "" : "open"}">▸</span>
+                        <span>${esc(subName)}</span>
+                        <span class="pill" style="font-size:9.5px;padding:0 4px;">${subTaskIds.length}</span>
+                      </div>
+                    </td>
+                    ${selectedEvals.map((e, i) => `
+                      <td>${renderCellValue(subMetrics[i], subBest, e.id === state.baselineId ? null : subBaseRate, "", `${rt.label} / ${cat.label} / ${subName}`)}</td>
+                    `).join("")}
+                  </tr>
+                `;
+                if (!subCollapsed) {
+                  for (const tid of subTaskIds) {
+                    tbodyHtml += renderTaskRow(tasksMap[tid], selectedEvals, baseEval, 4);
+                  }
+                }
+              }
+            } else {
+              for (const tid of catTaskIds) {
+                tbodyHtml += renderTaskRow(tasksMap[tid], selectedEvals, baseEval, 3);
+              }
+            }
+          }
+        }
+
+        return `
+          <div class="card">
+            <div class="toolbar">
+              <div class="toolbar-group">
+                <div class="seg" role="tablist">
+                  ${[
+                    ["all", `全部 (${board.taxonomy_meta?.total_tasks ?? 66})`],
+                    ["cpu", `CPU (${(board.routes?.find(r => r.key === "cpu")?.task_count) ?? 52})`],
+                    ["compose", `Compose (${(board.routes?.find(r => r.key === "compose")?.task_count) ?? 11})`],
+                    ["gpu", `GPU (${(board.routes?.find(r => r.key === "gpu")?.task_count) ?? 3})`],
+                  ].map(([k, lbl]) => `
+                    <button type="button" data-route-tab="${k}" class="${state.routeFilter === k ? "active" : ""}">${lbl}</button>
+                  `).join("")}
+                </div>
+                <select id="category-filter" class="select" style="width:auto;min-width:128px;">
+                  <option value="">全部官方分类</option>
+                  ${catOptions.map(c => `<option value="${esc(c.slug)}" ${c.slug === state.categoryFilter ? "selected" : ""}>${esc(c.label)}</option>`).join("")}
+                </select>
+                <input id="task-search" class="input" style="width:190px;" type="search" placeholder="过滤题名 / 子类 / tag..." value="${esc(state.taskQuery)}" />
+              </div>
+
+              <div class="toolbar-group">
+                <label class="checkbox-lbl" title="在 CPU / Compose 的官方一级分类下进一步按二级子类 (Subcategory) 折叠">
+                  <input id="chk-subcat" type="checkbox" ${state.groupBySubcategory ? "checked" : ""} />
+                  <span>二级子类</span>
+                </label>
+                <label class="checkbox-lbl" title="仅保留当前所选模型之间通过率不一致的题目">
+                  <input id="chk-diff" type="checkbox" ${state.diffOnly ? "checked" : ""} />
+                  <span>仅分歧题</span>
+                </label>
+                <div class="seg" title="单元格展示模式">
+                  ${[["both", "率+次"], ["rate", "通过率"], ["count", "次数"]].map(([k, lbl]) => `
+                    <button type="button" data-cell-mode="${k}" class="${state.cellDisplay === k ? "active" : ""}">${lbl}</button>
+                  `).join("")}
+                </div>
+                <button type="button" class="btn btn-xs ${state.showColManager ? "btn-active" : ""}" id="btn-toggle-col-mgr" title="自由勾选要对比的列并拖拽排序">
+                  列控制 (${selectedEvals.length}/${totalAvailable})
+                </button>
+                <button type="button" class="btn btn-xs" id="btn-expand-all">全部展开</button>
+                <button type="button" class="btn btn-xs" id="btn-collapse-cat">折叠到分类</button>
+                <button type="button" class="btn btn-xs" id="btn-export-csv">导出 CSV</button>
+              </div>
+            </div>
+
+            ${state.showColManager ? renderColumnManager(selectedEvals) : ""}
+
+            <div class="table-wrap">
+              <table class="matrix">
+                <thead>
+                  <tr>
+                    <th class="col-task">
+                      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                        <span>分组 / 题目 (拖拽列头换位 · 点分数跳 Trace)</span>
+                        <span class="mono" style="font-size:10.5px;color:var(--fg-muted);">${allVisibleTaskIds.length} 题</span>
+                      </div>
+                    </th>
+                    ${selectedEvals.map((e, idx) => {
+                      const isBase = e.id === state.baselineId;
+                      const createdShort = e.created_at ? e.created_at.slice(5, 16).replace("T", " ") : "";
+                      return `
+                        <th class="col-draggable" draggable="true" data-drag-col="${esc(e.id)}" title="按住拖拽调整列位置\n模型: ${esc(e.model)}\nRun: ${esc(e.run)}\n时间: ${esc(e.created_at || "")}">
+                          <div class="col-hdr-box">
+                            <div class="col-hdr-top" title="${esc(e.model)}">
+                              <span class="col-pos-badge">#${idx + 1}</span>
+                              <span class="dot dot-${esc(e.status)}"></span>
+                              <span class="col-hdr-model">${esc(e.model)}</span>
+                            </div>
+                            <div class="col-hdr-sub" title="${esc(e.run)} · owner=${esc(e.owner)}">
+                              ${esc(e.run)}${e.model_step != null ? ` #${e.model_step}` : ""}
+                            </div>
+                            <div class="col-hdr-sub">
+                              ${e.temperature != null ? `T=${esc(e.temperature)} · ` : ""}${e.owner ? `@${esc(e.owner)}` : ""}${createdShort ? ` · ${createdShort}` : ""}
+                            </div>
+                            <div class="col-hdr-actions">
+                              <button type="button" class="mini-icon-btn ${isBase ? "base-on" : ""}" data-set-base="${esc(e.id)}" title="设为 Baseline">${isBase ? "Base" : "基准"}</button>
+                              ${idx > 0 ? `<button type="button" class="mini-icon-btn" data-move-first="${esc(e.id)}" title="置最左 (#1)">⇤</button>` : ""}
+                              ${idx > 0 ? `<button type="button" class="mini-icon-btn" data-move-left="${esc(e.id)}" title="左移一列">←</button>` : ""}
+                              ${idx < selectedEvals.length - 1 ? `<button type="button" class="mini-icon-btn" data-move-right="${esc(e.id)}" title="右移一列">→</button>` : ""}
+                              <button type="button" class="mini-icon-btn" data-remove-col="${esc(e.id)}" title="隐藏该列">×</button>
+                            </div>
+                          </div>
+                        </th>
+                      `;
+                    }).join("")}
+                  </tr>
+                </thead>
+                <tbody>
+                  ${tbodyHtml}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderTaskRow(taskObj, selectedEvals, baseEval, depth) {
+        const tid = taskObj.task_id;
+        const cells = selectedEvals.map(e => e.cells?.[tid] || null);
+        const best = bestRateIn(cells.map(c => c?.pass_rate));
+        const baseRate = baseEval ? (baseEval.cells?.[tid]?.pass_rate ?? null) : null;
+        const tagLine = (taskObj.tags || []).slice(0, 6).join(", ");
+        const taskTip = `${tid}\n分类: ${taskObj.category_label}${taskObj.subcategory ? " / " + taskObj.subcategory : ""}\n路由: ${taskObj.route.toUpperCase()}${tagLine ? "\nTags: " + tagLine : ""}`;
+
+        return `
+          <tr class="row-task depth-${depth}">
+            <td class="col-task" title="${esc(taskTip)}">
+              <div class="tree-cell">
+                <span class="task-id-text">${esc(tid)}</span>
+                ${taskObj.subcategory ? `<span class="subcat-chip">${esc(taskObj.subcategory)}</span>` : ""}
+                ${!taskObj.in_official_taxonomy ? `<span class="pill pill-amber" style="font-size:9.5px;padding:0 4px;">new</span>` : ""}
+              </div>
+            </td>
+            ${selectedEvals.map((e, i) => {
+              const c = cells[i];
+              const runId = c?.run_id || e.routes?.[taskObj.route]?.run_id || "";
+              const exactQueryId = c?.query_id || taskObj.query_id || tid;
+              const href = c && runId ? avavisTaskUrl(runId, exactQueryId) : "";
+              const tip = c
+                ? `${e.model} · ${tid}\n通过率: ${fmtPct(c.pass_rate)} (${c.passed}/${c.valid}${c.errors ? `, ${c.errors} err` : ""})\nrun_id: #${runId} · instance: ${exactQueryId}\n点击跳转 AvaVisualizer 查看单题 Trace`
+                : `${e.model} 暂无该题结果`;
+              return `<td class="${heatClass(c?.pass_rate)}">${renderCellValue(c, best, e.id === state.baselineId ? null : baseRate, href, tip)}</td>`;
+            }).join("")}
+          </tr>
+        `;
+      }
+
+      function renderDashboard() {
+        const pickerEvals = getFilteredPickerEvaluations();
+        const selectedEvals = getSelectedEvaluations();
+        const board = state.board;
+        const ageSec = board ? Math.round((Date.now() - state.lastClientSyncMs) / 1000 + (board.cache_age_sec || 0)) : 0;
+        const kpiVisible = state.showKpiStrip === null ? selectedEvals.length <= 6 : state.showKpiStrip;
+
+        return `
+          <div class="shell ${state.sidebarOpen ? "" : "sidebar-closed"}">
+            ${state.sidebarOpen ? renderSidebar(pickerEvals) : ""}
+            <main class="main">
+              <div class="topbar">
+                <div class="topbar-left">
+                  <h1 class="page-title">Terminal-Bench 4.1 测评监控看板</h1>
+                  <span class="pill pill-indigo">CPU 52 · Compose 11 · GPU 3</span>
+                  ${board ? `<span id="sync-age-badge" class="pill">更新于 ${ageSec}s 前 · ${board.query_duration_ms ?? 0}ms</span>` : ""}
+                  ${state.auth?.mockMode ? `<span class="pill pill-amber">MOCK DEMO</span>` : ""}
+                </div>
+                <div class="topbar-right">
+                  ${board && selectedEvals.length ? `
+                    <button type="button" class="btn btn-xs ${kpiVisible ? "btn-active" : ""}" id="btn-toggle-kpi">
+                      ${kpiVisible ? `隐藏概览卡片` : `概览卡片 (${selectedEvals.length})`}
+                    </button>
+                  ` : ""}
+                  <button type="button" class="btn btn-xs ${state.autoRefresh ? "btn-active" : ""}" id="btn-toggle-auto">
+                    ${state.autoRefresh ? `自动刷新 (${board?.next_refresh_sec || 45}s)` : "自动刷新已暂停"}
+                  </button>
+                  <button type="button" class="btn btn-primary btn-xs" id="btn-refresh" ${state.refreshing ? "disabled" : ""} title="点击增量刷新；Shift+点击强制全量重算">
+                    ${state.refreshing ? "刷新中..." : "立即刷新"}
+                  </button>
+                </div>
+              </div>
+
+              ${state.error ? `<div class="notice notice-danger"><span>${esc(state.error)}</span><button type="button" class="btn btn-xs" id="btn-retry">重试</button></div>` : ""}
+              ${board?.stale_warning ? `<div class="notice"><span>${esc(board.stale_warning)}</span></div>` : ""}
+
+              ${state.loadingBoard && !board ? `
+                <div class="card"><div class="empty-state">正在从 PostgreSQL 拉取 Terminal-Bench 4.1 测评数据...</div></div>
+              ` : board ? `
+                ${kpiVisible ? renderKpiStrip(selectedEvals) : ""}
+                ${renderMatrix(selectedEvals)}
+              ` : ""}
+            </main>
+          </div>
+          ${!state.sidebarOpen ? `
+            <button type="button" class="floating-open" id="btn-open-sidebar">
+              ☰ 模型选择 (${selectedEvals.length})
+            </button>
+          ` : ""}
+        `;
+      }
+
+      function render() {
+        const root = document.getElementById("app");
+        // Preserve focus & cursor inside search inputs across renders
+        const activeId = document.activeElement?.id;
+        const selStart = document.activeElement?.selectionStart;
+        const selEnd = document.activeElement?.selectionEnd;
+
+        if (state.loadingAuth) {
+          root.innerHTML = `<div class="signin-wrap"><div class="signin-card"><div class="empty-state" style="padding:18px;">正在检查登录状态...</div></div></div>`;
+          return;
+        }
+        if (!state.auth) {
+          root.innerHTML = `<div class="signin-wrap"><div class="signin-card"><div class="notice notice-danger">${esc(state.error || "初始化失败")}</div></div></div>`;
+          return;
+        }
+        if (!state.auth.session) {
+          root.innerHTML = renderSignIn();
+          bindSignInEvents();
+          return;
+        }
+
+        root.innerHTML = renderDashboard();
+        bindDashboardEvents();
+
+        if (activeId && (activeId === "picker-search" || activeId === "task-search" || activeId === "avavis-url-input" || activeId === "col-mgr-search")) {
+          const el = document.getElementById(activeId);
+          if (el) {
+            el.focus();
+            if (typeof selStart === "number" && el.setSelectionRange) {
+              try { el.setSelectionRange(selStart, selEnd); } catch {}
+            }
+          }
+        }
+      }
+
+      // ---------- Event Binding ----------
+      function bindSignInEvents() {
+        document.querySelectorAll("[data-login-mode]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            state.loginMode = btn.getAttribute("data-login-mode");
+            state.authError = null;
+            render();
+          });
+        });
+
+        const form = document.getElementById("signin-form");
+        if (!form) return;
+        form.addEventListener("submit", async (ev) => {
+          ev.preventDefault();
+          state.authError = null;
+          const fd = new FormData(form);
+          const payload = {
+            mode: state.loginMode,
+            databaseId: String(fd.get("databaseId") || ""),
+            username: String(fd.get("username") || ""),
+            password: String(fd.get("password") || ""),
+            passcode: String(fd.get("passcode") || ""),
+          };
+          const remember = document.getElementById("login-remember")?.checked;
+          const btn = form.querySelector("button[type=submit]");
+          if (btn) { btn.disabled = true; btn.textContent = "验证中..."; }
+
+          const res = await apiFetch("./api/auth/login", { method: "POST", body: JSON.stringify(payload) });
+          if (!res.ok || !res.data.ok) {
+            state.authError = res.data?.error || "登录失败，请检查凭据。";
+            render();
+            return;
+          }
+          if (remember) saveRememberedCreds(payload);
+          else saveRememberedCreds(null);
+
+          // Update db param in URL if changed
+          const p = new URLSearchParams(location.search);
+          if (payload.databaseId) p.set("db", payload.databaseId);
+          history.replaceState(null, "", `${location.pathname}?${p.toString()}`);
+
+          await loadAuthContext();
+        });
+      }
+
+      function bindDashboardEvents() {
+        const byId = id => document.getElementById(id);
+
+        byId("btn-close-sidebar")?.addEventListener("click", () => {
+          state.sidebarOpen = false;
+          localStorage.setItem(STORAGE_SIDEBAR_KEY, "0");
+          render();
+        });
+        byId("btn-open-sidebar")?.addEventListener("click", () => {
+          state.sidebarOpen = true;
+          localStorage.setItem(STORAGE_SIDEBAR_KEY, "1");
+          render();
+        });
+
+        byId("db-switcher")?.addEventListener("change", async (ev) => {
+          const nextDb = ev.target.value;
+          const p = new URLSearchParams(location.search);
+          p.set("db", nextDb);
+          p.delete("cols");
+          p.delete("base");
+          history.replaceState(null, "", `${location.pathname}?${p.toString()}`);
+          state.board = null;
+          state.selectedIds = [];
+          state.baselineId = "";
+          state.selectionInitialized = false;
+          await loadBoard(false);
+        });
+
+        byId("btn-logout")?.addEventListener("click", async () => {
+          saveRememberedCreds(null);
+          await apiFetch("./api/auth/logout", { method: "POST" });
+          stopTimers();
+          state.board = null;
+          state.auth.session = null;
+          render();
+        });
+
+        byId("btn-refresh")?.addEventListener("click", (ev) => {
+          void loadBoard(true, ev.shiftKey);
+        });
+        byId("btn-retry")?.addEventListener("click", () => void loadBoard(true));
+
+        byId("btn-toggle-auto")?.addEventListener("click", () => {
+          state.autoRefresh = !state.autoRefresh;
+          render();
+        });
+        byId("btn-toggle-kpi")?.addEventListener("click", () => {
+          const cur = state.showKpiStrip === null ? getSelectedEvaluations().length <= 6 : state.showKpiStrip;
+          state.showKpiStrip = !cur;
+          render();
+        });
+        byId("btn-toggle-col-mgr")?.addEventListener("click", () => {
+          state.showColManager = !state.showColManager;
+          render();
+        });
+        byId("col-mgr-search")?.addEventListener("input", (ev) => {
+          state.colMgrSearch = ev.target.value;
+          render();
+        });
+
+        byId("picker-search")?.addEventListener("input", (ev) => {
+          state.pickerQuery = ev.target.value;
+          if (!state.customColumnMode) applyDefaultAllColumns();
+          render();
+        });
+        byId("filter-version")?.addEventListener("change", (ev) => {
+          state.filterVersion = ev.target.value;
+          if (!state.customColumnMode) applyDefaultAllColumns();
+          else syncUrlParams();
+          render();
+        });
+        byId("filter-owner")?.addEventListener("change", (ev) => {
+          state.filterOwner = ev.target.value;
+          if (!state.customColumnMode) applyDefaultAllColumns();
+          else syncUrlParams();
+          render();
+        });
+        byId("filter-temp")?.addEventListener("change", (ev) => {
+          state.filterTemp = ev.target.value;
+          if (!state.customColumnMode) applyDefaultAllColumns();
+          else syncUrlParams();
+          render();
+        });
+        byId("filter-status")?.addEventListener("change", (ev) => {
+          state.filterStatus = ev.target.value;
+          if (!state.customColumnMode) applyDefaultAllColumns();
+          render();
+        });
+
+        byId("btn-pick-latest")?.addEventListener("click", () => {
+          const seen = new Set();
+          const picked = [];
+          // Pick latest created per (model, temperature), then keep chronological order
+          const latestPerKey = new Map();
+          for (const e of sortEvaluationsChronological(getFilteredPickerEvaluations(), true)) {
+            const key = `${e.model}::${e.temperature ?? ""}`;
+            if (!latestPerKey.has(key)) latestPerKey.set(key, e);
+          }
+          for (const e of sortEvaluationsChronological(Array.from(latestPerKey.values()), false)) {
+            picked.push(e.id);
+          }
+          state.selectedIds = picked;
+          state.customColumnMode = true;
+          syncUrlParams();
+          render();
+        });
+        byId("btn-pick-all")?.addEventListener("click", () => {
+          applyDefaultAllColumns();
+          render();
+        });
+        byId("btn-reset-cols")?.addEventListener("click", () => {
+          applyDefaultAllColumns();
+          render();
+        });
+        byId("btn-pick-clear")?.addEventListener("click", () => {
+          state.selectedIds = [];
+          state.baselineId = "";
+          state.customColumnMode = true;
+          syncUrlParams();
+          render();
+        });
+
+        byId("btn-sort-asc")?.addEventListener("click", () => {
+          const ordered = sortEvaluationsChronological(getSelectedEvaluations(), false);
+          state.selectedIds = ordered.map(e => e.id);
+          const allDefault = sortEvaluationsChronological(getFilteredPickerEvaluations(), false).map(e => e.id);
+          state.customColumnMode = JSON.stringify(state.selectedIds) !== JSON.stringify(allDefault);
+          syncUrlParams();
+          render();
+        });
+        byId("btn-sort-desc")?.addEventListener("click", () => {
+          const ordered = sortEvaluationsChronological(getSelectedEvaluations(), true);
+          state.selectedIds = ordered.map(e => e.id);
+          state.customColumnMode = true;
+          syncUrlParams();
+          render();
+        });
+        byId("btn-sort-score")?.addEventListener("click", () => {
+          const ordered = [...getSelectedEvaluations()].sort((a, b) => {
+            const sa = a.overall?.weighted_score ?? a.overall?.macro_score ?? -1;
+            const sb = b.overall?.weighted_score ?? b.overall?.macro_score ?? -1;
+            return sb - sa;
+          });
+          state.selectedIds = ordered.map(e => e.id);
+          state.customColumnMode = true;
+          syncUrlParams();
+          render();
+        });
+        byId("btn-sort-name")?.addEventListener("click", () => {
+          const ordered = [...getSelectedEvaluations()].sort((a, b) =>
+            `${a.model}/${a.run}`.localeCompare(`${b.model}/${b.run}`)
+          );
+          state.selectedIds = ordered.map(e => e.id);
+          state.customColumnMode = true;
+          syncUrlParams();
+          render();
+        });
+
+        byId("avavis-url-input")?.addEventListener("input", (ev) => {
+          state.avavisBaseUrlOverride = ev.target.value.trim();
+          localStorage.setItem(STORAGE_AVAVIS_URL_KEY, state.avavisBaseUrlOverride);
+          render();
+        });
+
+        document.querySelectorAll("[data-toggle-model]").forEach(el => {
+          el.addEventListener("click", () => {
+            const m = el.getAttribute("data-toggle-model");
+            if (state.collapsedModels.has(m)) state.collapsedModels.delete(m);
+            else state.collapsedModels.add(m);
+            render();
+          });
+        });
+
+        document.querySelectorAll("[data-toggle-eval]").forEach(el => {
+          el.addEventListener("click", (ev) => {
+            if (ev.target.closest("[data-set-base]")) return;
+            const id = el.getAttribute("data-toggle-eval");
+            const idx = state.selectedIds.indexOf(id);
+            if (idx >= 0) {
+              state.selectedIds.splice(idx, 1);
+              if (state.baselineId === id) state.baselineId = "";
+            } else {
+              state.selectedIds.push(id);
+            }
+            state.customColumnMode = true;
+            syncUrlParams();
+            render();
+          });
+        });
+
+        document.querySelectorAll("[data-add-col]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const id = btn.getAttribute("data-add-col");
+            if (id && !state.selectedIds.includes(id)) {
+              state.selectedIds.push(id);
+              state.customColumnMode = true;
+              syncUrlParams();
+              render();
+            }
+          });
+        });
+
+        document.querySelectorAll("[data-set-base]").forEach(btn => {
+          btn.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            const id = btn.getAttribute("data-set-base");
+            if (state.baselineId === id) {
+              state.baselineId = "";
+            } else {
+              state.baselineId = id;
+              if (!state.selectedIds.includes(id)) {
+                state.selectedIds.unshift(id);
+                state.customColumnMode = true;
+              }
+            }
+            syncUrlParams();
+            render();
+          });
+        });
+
+        document.querySelectorAll("[data-move-first]").forEach(btn => {
+          btn.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            const id = btn.getAttribute("data-move-first");
+            const i = state.selectedIds.indexOf(id);
+            if (i > 0) {
+              state.selectedIds.splice(i, 1);
+              state.selectedIds.unshift(id);
+              state.customColumnMode = true;
+              syncUrlParams();
+              render();
+            }
+          });
+        });
+        document.querySelectorAll("[data-move-left]").forEach(btn => {
+          btn.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            const id = btn.getAttribute("data-move-left");
+            const i = state.selectedIds.indexOf(id);
+            if (i > 0) {
+              [state.selectedIds[i - 1], state.selectedIds[i]] = [state.selectedIds[i], state.selectedIds[i - 1]];
+              state.customColumnMode = true;
+              syncUrlParams();
+              render();
+            }
+          });
+        });
+        document.querySelectorAll("[data-move-right]").forEach(btn => {
+          btn.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            const id = btn.getAttribute("data-move-right");
+            const i = state.selectedIds.indexOf(id);
+            if (i >= 0 && i < state.selectedIds.length - 1) {
+              [state.selectedIds[i + 1], state.selectedIds[i]] = [state.selectedIds[i], state.selectedIds[i + 1]];
+              state.customColumnMode = true;
+              syncUrlParams();
+              render();
+            }
+          });
+        });
+        document.querySelectorAll("[data-remove-col]").forEach(btn => {
+          btn.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            const id = btn.getAttribute("data-remove-col");
+            state.selectedIds = state.selectedIds.filter(x => x !== id);
+            if (state.baselineId === id) state.baselineId = "";
+            state.customColumnMode = true;
+            syncUrlParams();
+            render();
+          });
+        });
+
+        // Drag-and-drop column reordering (works on both table headers and column manager chips!)
+        document.querySelectorAll("[data-drag-col]").forEach(el => {
+          el.addEventListener("dragstart", (ev) => {
+            if (ev.target.closest("button")) { ev.preventDefault(); return; }
+            const id = el.getAttribute("data-drag-col");
+            state.dragSourceId = id;
+            el.classList.add("dragging");
+            if (ev.dataTransfer) {
+              ev.dataTransfer.effectAllowed = "move";
+              ev.dataTransfer.setData("text/plain", id);
+            }
+          });
+          el.addEventListener("dragend", () => {
+            state.dragSourceId = null;
+            document.querySelectorAll(".dragging, .drop-before, .drop-after").forEach(n => {
+              n.classList.remove("dragging", "drop-before", "drop-after");
+            });
+          });
+          el.addEventListener("dragover", (ev) => {
+            const targetId = el.getAttribute("data-drag-col");
+            if (!state.dragSourceId || state.dragSourceId === targetId) return;
+            ev.preventDefault();
+            if (ev.dataTransfer) ev.dataTransfer.dropEffect = "move";
+            const rect = el.getBoundingClientRect();
+            const after = (ev.clientX - rect.left) > rect.width / 2;
+            el.classList.toggle("drop-after", after);
+            el.classList.toggle("drop-before", !after);
+          });
+          el.addEventListener("dragleave", () => {
+            el.classList.remove("drop-before", "drop-after");
+          });
+          el.addEventListener("drop", (ev) => {
+            ev.preventDefault();
+            const targetId = el.getAttribute("data-drag-col");
+            const sourceId = state.dragSourceId || ev.dataTransfer?.getData("text/plain");
+            const rect = el.getBoundingClientRect();
+            const after = (ev.clientX - rect.left) > rect.width / 2;
+            el.classList.remove("drop-before", "drop-after");
+            state.dragSourceId = null;
+            moveColumnToPosition(sourceId, targetId, after);
+          });
+        });
+
+        document.querySelectorAll("[data-route-tab]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            state.routeFilter = btn.getAttribute("data-route-tab");
+            syncUrlParams();
+            render();
+          });
+        });
+        document.querySelectorAll("[data-cell-mode]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            state.cellDisplay = btn.getAttribute("data-cell-mode");
+            render();
+          });
+        });
+
+        byId("category-filter")?.addEventListener("change", (ev) => {
+          state.categoryFilter = ev.target.value;
+          syncUrlParams();
+          render();
+        });
+        byId("task-search")?.addEventListener("input", (ev) => {
+          state.taskQuery = ev.target.value;
+          syncUrlParams();
+          render();
+        });
+        byId("chk-subcat")?.addEventListener("change", (ev) => {
+          state.groupBySubcategory = ev.target.checked;
+          syncUrlParams();
+          render();
+        });
+        byId("chk-diff")?.addEventListener("change", (ev) => {
+          state.diffOnly = ev.target.checked;
+          syncUrlParams();
+          render();
+        });
+
+        byId("btn-expand-all")?.addEventListener("click", () => {
+          state.collapsedRoutes.clear();
+          state.collapsedCategories.clear();
+          state.collapsedSubcategories.clear();
+          render();
+        });
+        byId("btn-collapse-cat")?.addEventListener("click", () => {
+          state.collapsedRoutes.clear();
+          state.collapsedCategories.clear();
+          for (const rt of state.board?.routes || []) {
+            for (const c of rt.categories || []) {
+              state.collapsedCategories.add(`${rt.key}:${c.slug}`);
+            }
+          }
+          render();
+        });
+        byId("btn-export-csv")?.addEventListener("click", exportCsv);
+
+        document.querySelectorAll("[data-toggle-route]").forEach(el => {
+          el.addEventListener("click", () => {
+            const k = el.getAttribute("data-toggle-route");
+            if (state.collapsedRoutes.has(k)) state.collapsedRoutes.delete(k);
+            else state.collapsedRoutes.add(k);
+            render();
+          });
+        });
+        document.querySelectorAll("[data-toggle-cat]").forEach(el => {
+          el.addEventListener("click", () => {
+            const k = el.getAttribute("data-toggle-cat");
+            if (state.collapsedCategories.has(k)) state.collapsedCategories.delete(k);
+            else state.collapsedCategories.add(k);
+            render();
+          });
+        });
+        document.querySelectorAll("[data-toggle-subcat]").forEach(el => {
+          el.addEventListener("click", () => {
+            const k = el.getAttribute("data-toggle-subcat");
+            if (state.collapsedSubcategories.has(k)) state.collapsedSubcategories.delete(k);
+            else state.collapsedSubcategories.add(k);
+            render();
+          });
+        });
+      }
+
+      // ---------- Bootstrap ----------
+      readUrlParams();
+      void loadAuthContext();
+    })();
+  </script>
+</body>
+</html>
