@@ -402,6 +402,8 @@
     .chev { display: inline-block; width: 14px; text-align: center; font-size: 11px; color: var(--fg-muted); transition: transform 0.12s; flex: none; }
     .chev.open { transform: rotate(90deg); }
     .task-id-text { min-width: 0; overflow-wrap: anywhere; font-family: var(--font-mono); font-size: 11.5px; color: var(--fg); }
+    a.task-id-text { color: var(--blue-700); text-underline-offset: 2px; }
+    a.task-id-text:focus-visible { outline: 2px solid var(--indigo-600); outline-offset: 2px; }
     .subcat-chip {
       flex: none; font-size: 10px; padding: 0 5px; border-radius: 4px;
       background: var(--content); color: var(--fg-muted); border: 1px solid var(--line);
@@ -569,6 +571,14 @@
       function activeDbId() {
         const params = new URLSearchParams(location.search);
         return params.get("db") || state.board?.database_id || state.auth?.databases?.selected?.id || state.auth?.databases?.defaultDatabaseId || "";
+      }
+
+      function githubTaskUrl(taskId) {
+        const { source, ref } = state.board?.taxonomy_meta || {};
+        const repo = (source || "").replace(/\/$/, "").replace(/\.git$/, "");
+        const base = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/.test(repo) ? repo : "https://github.com/harbor-framework/terminal-bench";
+        const version = (ref || "v4.1.0").split("/").map(encodeURIComponent).join("/");
+        return `${base}/blob/${version}/tasks/${encodeURIComponent(taskId)}/instruction.md`;
       }
 
       function avavisRunUrl(runId, instanceId, trialId = 1) {
@@ -1627,7 +1637,9 @@
           <tr class="row-task depth-${depth}">
             <td class="col-task" title="${esc(taskTip)}">
               <div class="tree-cell">
-                <span class="task-id-text">${esc(tid)}</span>
+                ${taskObj.in_official_taxonomy
+                  ? `<a class="task-id-text" href="${esc(githubTaskUrl(tid))}" target="_blank" rel="noopener noreferrer" title="${esc(taskTip)}&#10;在新标签页打开 GitHub 题目说明">${esc(tid)}</a>`
+                  : `<span class="task-id-text">${esc(tid)}</span>`}
                 ${taskObj.subcategory ? `<span class="subcat-chip">${esc(taskObj.subcategory)}</span>` : ""}
                 ${!taskObj.in_official_taxonomy ? `<span class="pill pill-amber" style="font-size:9.5px;padding:0 4px;">new</span>` : ""}
               </div>
