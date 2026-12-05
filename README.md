@@ -25,7 +25,7 @@
    - 默认使用 **PostgreSQL 个人账号登录**，Cookie 格式与 AvaVis `session-seal.ts`（AES-256-GCM）字节级兼容；同域反向代理且共享 `AVAVIS_CONFIG_DIR` 时自动单点免登。
    - 可选开启 **访问口令模式**（设置 `TB4VIS_PASSCODE` + `TB4VIS_SERVICE_POSTGRES_URL`）。
    - 看板默认空白。从左栏选择测评后，点击官方题目名称，可在新标签页打开对应版本的 GitHub 题目说明（`instruction.md`）。
-   - 点击单题分数可查看 Trace。默认入口为 `http://118.196.152.186:8702/distillations/<run_id>?db=<db>&instance=<query_id>&q=<搜索词>&trial=<trial_id>`。链接使用该次运行的原始 instance ID，优先打开 trial 1，缺少时打开该题最小的可用 trial。点击 CPU、Compose 或 GPU 的汇总分可打开整次运行。
+   - 点击单题分数可查看 Trace。默认入口为 `http://118.196.152.186:8702/benchmarks/<run_id>?db=<db>&instance=<query_id>&q=<搜索词>&trial=<trial_id>`。链接使用该次运行的原始 instance ID，优先打开 trial 1，缺少时打开该题最小的可用 trial。点击 CPU、Compose 或 GPU 的汇总分可打开整次运行。
    - 选中多组测评后，可在「列控制」选择对比基准，查看其余列与该列相差的百分点。分享带有 `cols` 的看板地址可以复现已选列。
    - 对比表的题目列默认宽 320 像素，每个测评列默认宽 180 像素。拖动表头右边缘可单独调宽，双击边缘可恢复默认。浏览器会记住各列宽度，添加、移除或换位时保留已设宽度。
 

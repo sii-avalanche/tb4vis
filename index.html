@@ -583,7 +583,9 @@
 
       function avavisRunUrl(runId, instanceId, trialId = 1) {
         if (!runId) return "";
-        const base = (state.avavisBaseUrlOverride || configuredAvavisUrl()).replace(/\/+$/, "").replace(/\/distillations$/, "");
+        const base = (state.avavisBaseUrlOverride || configuredAvavisUrl())
+          .replace(/\/+$/, "")
+          .replace(/(^|[^/])\/(?:benchmarks|distillations)$/, "$1");
         const qs = new URLSearchParams();
         const db = activeDbId();
         if (db) qs.set("db", db);
@@ -595,7 +597,7 @@
           if (trialId != null) qs.set("trial", String(trialId));
         }
         const query = qs.toString();
-        return `${base}/distillations/${encodeURIComponent(runId)}${query ? "?" + query : ""}`;
+        return `${base}/benchmarks/${encodeURIComponent(runId)}${query ? "?" + query : ""}`;
       }
 
       function readUrlParams() {
